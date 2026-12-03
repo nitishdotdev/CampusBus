@@ -4,8 +4,7 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../../store/AppContext';
 import { alertsV1 } from '../../services/v1/notifications';
 import { BusStatusBadge } from '../../components/common/StatusBadges';
-import { EmptyState } from '../../components/common/States';
-import { Bus as BusIcon, Navigation, ShieldAlert, Users, Activity, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Navigation, ShieldAlert, ArrowRight } from 'lucide-react';
 
 export const AdminDashboard: React.FC = () => {
   const { currentCollege, buses, routes, emergencyAlerts, refreshData, isLoadingData } = useApp();
@@ -40,26 +39,23 @@ export const AdminDashboard: React.FC = () => {
   return (
     <div className="space-y-6">
       {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-      <WorkspaceHeading title={`${currentCollege.name} fleet overview`}
-        description="Review current service, vehicle availability and open incidents."
+      <WorkspaceHeading title="Fleet overview" description={currentCollege.name}
         actions={<Link to="/admin/fleet" className="campus-action">
           <Navigation aria-hidden="true" className="h-4 w-4" /> Live fleet map
         </Link>} />
 
-      {/* Emergency Banner */}
       {activeAlerts.length > 0 && (
-        <div className="bg-rose-50 border-2 border-rose-300 rounded-2xl p-5 space-y-3">
-          <div className="flex items-center justify-between">
+        <section aria-labelledby="active-emergencies" className="space-y-3 rounded-2xl border border-rose-300 bg-rose-50 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-rose-600 text-white flex items-center justify-center">
-                <ShieldAlert className="w-5 h-5 animate-bounce" />
+                <ShieldAlert aria-hidden="true" className="h-5 w-5" />
               </div>
-              <div>
-                <h4 className="font-bold text-sm text-rose-950">{activeAlerts.length} Active Emergency</h4>
-                <p className="text-xs text-rose-700">Immediate review needed</p>
-              </div>
+              <h2 id="active-emergencies" className="text-base font-bold text-rose-950">
+                {activeAlerts.length} active {activeAlerts.length === 1 ? 'emergency' : 'emergencies'}
+              </h2>
             </div>
-            <Link to="/admin/alerts" className="text-xs font-bold text-rose-800 hover:text-rose-950 underline">Manage</Link>
+            <Link to="/admin/alerts" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-rose-900 underline">Manage alerts</Link>
           </div>
           {activeAlerts.map((alert) => (
             <div key={alert.id} className="bg-white p-3.5 rounded-xl border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
@@ -67,89 +63,63 @@ export const AdminDashboard: React.FC = () => {
                 <div className="font-bold text-slate-900">Bus {alert.busNumber} • {alert.routeName} • {alert.reason}</div>
                 <div className="text-slate-500 text-[11px] mt-0.5">Driver: {alert.driverName} • {new Date(alert.timestamp).toLocaleTimeString()}</div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button onClick={() => void updateAlert(alert.id, 'acknowledge')} className="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold rounded-lg text-xs cursor-pointer">Acknowledge</button>
-                <button onClick={() => void updateAlert(alert.id, 'resolve')} className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs cursor-pointer">Resolve</button>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <button onClick={() => void updateAlert(alert.id, 'acknowledge')} className="min-h-11 px-3 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold rounded-lg text-xs cursor-pointer">Acknowledge</button>
+                <button onClick={() => void updateAlert(alert.id, 'resolve')} className="min-h-11 px-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-lg text-xs cursor-pointer">Resolve</button>
               </div>
             </div>
           ))}
-        </div>
+        </section>
       )}
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase">Available vehicles</span>
-            <span className="p-2 rounded-lg bg-blue-50 text-blue-600"><BusIcon className="w-4 h-4" /></span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-black text-blue-600 mt-2 font-mono">
-            {available.length}<span className="text-sm font-semibold text-slate-600">/{buses.length}</span>
-          </div>
-          <p className="text-[11px] text-slate-500 mt-1">
+      <dl aria-label="Fleet summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="campus-panel p-3 sm:p-5">
+          <dt className="text-sm font-semibold text-slate-600">Vehicles available</dt>
+          <dd className="mt-1 text-2xl font-extrabold tabular-nums text-campus-ink sm:text-3xl">{available.length}</dd>
+          <dd className="mt-1 text-xs text-slate-600">
             {buses.length === 0 ? 'No buses configured' : `${buses.filter(bus => bus.operationalStatus === 'MAINTENANCE').length} in maintenance`}
-          </p>
+          </dd>
         </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase">Live tracking</span>
-            <span className="p-2 rounded-lg bg-emerald-50 text-emerald-600"><Users className="w-4 h-4" /></span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-black text-emerald-600 mt-2 font-mono">
-            {live.length}<span className="text-sm font-semibold text-slate-600">/{activeBuses.length}</span>
-          </div>
-          <p className="text-[11px] text-slate-500 mt-1">
+        <div className="campus-panel p-3 sm:p-5">
+          <dt className="text-sm font-semibold text-slate-600">Active trips</dt>
+          <dd className="mt-1 text-2xl font-extrabold tabular-nums text-campus-ink sm:text-3xl">{activeBuses.length}</dd>
+          <dd className="mt-1 text-xs text-slate-600">Across {liveRouteCount} {liveRouteCount === 1 ? 'route' : 'routes'}</dd>
+        </div>
+        <div className="campus-panel p-3 sm:p-5">
+          <dt className="text-sm font-semibold text-slate-600">Trips with live GPS</dt>
+          <dd className="mt-1 text-2xl font-extrabold tabular-nums text-campus-ink sm:text-3xl">{live.length}</dd>
+          <dd className="mt-1 text-xs text-slate-600">
             {activeBuses.length ? `${activeBuses.length - live.length} with limited tracking` : 'No active trips'}
-          </p>
+          </dd>
         </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase">Active Trips</span>
-            <span className="p-2 rounded-lg bg-amber-50 text-amber-600"><Activity className="w-4 h-4" /></span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-black text-amber-600 mt-2 font-mono">{activeBuses.length}</div>
-          <p className="text-[11px] text-slate-500 mt-1">{liveRouteCount} {liveRouteCount === 1 ? 'route' : 'routes'} live</p>
+        <div className={`campus-panel p-3 sm:p-5 ${activeAlerts.length > 0 ? 'border-rose-300 bg-rose-50' : ''}`}>
+          <dt className="text-sm font-semibold text-slate-600">Active emergencies</dt>
+          <dd className={`mt-1 text-2xl font-extrabold tabular-nums sm:text-3xl ${activeAlerts.length > 0 ? 'text-rose-900' : 'text-campus-ink'}`}>{activeAlerts.length}</dd>
+          <dd className="mt-1 text-xs text-slate-600">{activeAlerts.length > 0 ? 'Action required' : 'All clear'}</dd>
         </div>
+      </dl>
 
-        <div className={`bg-white p-5 rounded-2xl border ${activeAlerts.length > 0 ? 'border-2 border-rose-500' : 'border-slate-200'}`}>
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase">Emergencies</span>
-            <span className={`p-2 rounded-lg ${activeAlerts.length > 0 ? 'bg-rose-50 text-rose-600 animate-pulse' : 'bg-emerald-50 text-emerald-600'}`}>
-              {activeAlerts.length > 0 ? <ShieldAlert className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-            </span>
-          </div>
-          <div className={`text-2xl sm:text-3xl font-black mt-2 font-mono ${activeAlerts.length > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{activeAlerts.length}</div>
-          <p className="text-[11px] text-slate-500 mt-1">{activeAlerts.length > 0 ? 'Action required' : 'All clear'}</p>
-        </div>
-      </div>
-
-      {/* Fleet Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">Fleet Status</h3>
-            <p className="text-xs text-slate-500">Vehicle availability and tracking</p>
-          </div>
-          <Link to="/admin/buses" className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1">Manage <ArrowRight className="w-3.5 h-3.5" /></Link>
+      <section aria-labelledby="fleet-status" className="campus-panel">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-campus-border px-4 py-3 sm:px-5">
+          <h2 id="fleet-status" className="campus-heading text-lg font-extrabold">Fleet status</h2>
+          <Link to="/admin/buses" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-campus-accent hover:bg-campus-canvas">
+            Manage buses <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
         </div>
 
         {buses.length === 0 ? (
-          <div className="p-8">
-            <EmptyState title="No buses configured" description="Add buses to the fleet to start tracking them." icon={BusIcon} actionLabel="Add Bus" onAction={() => {}} />
-          </div>
+          <p className="p-5 text-sm text-slate-600">No buses configured. Use Manage buses to add your first vehicle.</p>
         ) : (
-          <div className="overflow-x-auto" role="region" tabIndex={0} aria-label="Fleet status table">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-100 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
+          <div className="overflow-x-auto rounded-b-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-focus" role="region" tabIndex={0} aria-label="Fleet status table">
+            <table className="w-full min-w-[34rem] text-left text-sm">
+              <thead className="border-b border-campus-border bg-campus-canvas text-xs font-semibold text-slate-600">
                 <tr>
-                  <th className="py-3 px-4">Bus</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Route</th>
-                  <th className="py-3 px-4">Occupancy</th>
-                  <th className="py-3 px-4">GPS</th>
-                  <th className="py-3 px-4">Speed</th>
+                  <th scope="col" className="py-3 px-4">Bus</th>
+                  <th scope="col" className="py-3 px-4">Status</th>
+                  <th scope="col" className="py-3 px-4">Route</th>
+                  <th scope="col" className="py-3 px-4">Occupancy</th>
+                  <th scope="col" className="py-3 px-4">GPS</th>
+                  <th scope="col" className="py-3 px-4">Speed</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -158,13 +128,8 @@ export const AdminDashboard: React.FC = () => {
                   return (
                     <tr key={bus.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3.5 px-4 font-bold text-slate-900">
-                        <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs">{bus.busNumber.split('-')[1] || bus.busNumber}</div>
-                          <div>
-                            <div>{bus.busNumber}</div>
-                            <div className="text-[10px] text-slate-600">{bus.model}</div>
-                          </div>
-                        </div>
+                        <div>{bus.busNumber}</div>
+                        {bus.model && <div className="text-xs text-slate-600">{bus.model}</div>}
                       </td>
                       <td className="py-3.5 px-4"><BusStatusBadge status={bus.status} /></td>
                       <td className="py-3.5 px-4 font-semibold">
@@ -190,7 +155,7 @@ export const AdminDashboard: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 };
