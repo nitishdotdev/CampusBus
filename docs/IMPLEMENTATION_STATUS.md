@@ -28,8 +28,8 @@ This file is the implementation ledger. Update it in every PR that changes statu
 | Type-check (`npm run lint`) | PASS | Frontend and `apps/api` |
 | Frontend build | PASS | `VITE_API_V1_URL=https://campusmove-api.example.com npm run build` |
 | API build | PASS | `npm run api:build` |
-| Full test suite | PASS, 527 of 527, 0 skipped, 62 files (473 baseline plus startup, deadline, secret, recovery and dispatch-scope tests) | PostgreSQL 16 plus verified TLS, CI-equivalent setup |
-| Full test suite on PostgreSQL 18 | PASS, 527 of 527, TLS | Local PostgreSQL 18.7 (embedded binaries). CI matrix added for 16 and 18 |
+| Full test suite | PASS, 531 of 531, 0 skipped, 63 files (473 baseline plus startup, deadline, secret, recovery, dispatch-scope and label tests) | PostgreSQL 16 plus verified TLS, CI-equivalent setup |
+| Full test suite on PostgreSQL 18 | PASS, 531 of 531, TLS | Local PostgreSQL 18.7 (embedded binaries). CI matrix added for 16 and 18 |
 | Clean install from lockfile | PASS | `npm ci` on the recovered branch |
 | API health endpoints (local, built bundle, TLS database) | `/healthz` 200; `/readyz` 503 `NO_CAMPUS_PROVISIONED` on an empty database | Expected. `/healthz` is the Render health check |
 | Browser before-state (Chromium 158, public routes, 390 and 1280 px) | No horizontal overflow; no console errors on landing and roles | Screenshots in `qa/before/`. Chrome 109 itself was not run |
@@ -90,8 +90,9 @@ The polling figures come from one 30-second window each, so they are indicative 
 
 ## Release status
 
-- Branch: `chore/campusbus-foundation`, 18 local commits on `d6b36f9`. Not pushed.
+- Branch: `chore/campusbus-foundation`, 21 local commits on `d6b36f9`. Not pushed.
 - Push blocker: GitHub returns `403 Resource not accessible by integration` on branch creation. Git has no credentials in the sandbox. Archive: `/mnt/user-data/outputs/campusbus-foundation-d6b36f9.mbox`.
+- Student dashboard: ETA status badge wraps inside its tile, and route labels no longer repeat the word Route. Before-and-after captures: qa/ folder in the session outputs.
 - Remaining Phase 2 work: UI/UX redesign of all roles, manual keyboard and screen-reader testing, live-map and Socket.IO measurement, GPS network-recovery verification, before-and-after visual review.
 
 ## Startup reliability
