@@ -210,7 +210,7 @@ export const AdminBuses: React.FC = () => {
                       {bus.driverName ? (
                         <span className="font-semibold text-slate-900">{bus.driverName}</span>
                       ) : (
-                        <span className="text-slate-400 italic">No driver assigned</span>
+                        <span className="text-slate-500 italic">No driver assigned</span>
                       )}
                     </td>
 

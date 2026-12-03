@@ -50,7 +50,8 @@ body {
 .leaflet-zoom-anim .bus-marker-wrapper {
   transition: none;
 }
-.bus-marker.is-offline {
+/* Dim the vehicle only. Dimming the whole marker dropped the route label below 4.5:1 contrast. */
+.bus-marker.is-offline > div:last-child {
   opacity: 0.55;
 }
 .bus-marker.is-selected > div:last-child {
