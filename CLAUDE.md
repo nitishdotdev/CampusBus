@@ -24,3 +24,6 @@ Read CONTEXT.md before naming or creating domain entities.
 - Headless browser QA: `@sparticuz/chromium` from npm works where the Playwright CDN is blocked. Serve `dist/` over a plain Node server. Vite preview on port 4173 was refused by the browser in this sandbox.
 - `pkill -f` or `grep` on `node dist-api/api.cjs` matches the shell running the command. Start and stop servers from script files with PID files.
 - Render health check path and the `render.yaml` service name are out of code's reach. Change them in the Render dashboard, not by renaming the Blueprint.
+
+- Startup timeout: the pool connect timeout is 1 second. Neon can exceed that on wake, so a one-attempt schema step exits the process and causes a Render restart loop. Startup steps must retry (`withStartupRetry`). Do not raise the runtime timeout to hide this.
+- Test infrastructure is lost on sandbox reset (local PostgreSQL, `/etc/hosts`). Run `/tmp/env-up.sh` before the suite. Do not read a `ECONNREFUSED` on 5432, 5433, 54330 or 54331 as a code regression.

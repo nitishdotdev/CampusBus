@@ -16,6 +16,7 @@ import { createServices } from './compose';
 import type { LiveEmitter } from './domain/types';
 import { createApp } from './http/app';
 import { applyV1Schema, campusProvisioningReadiness, databaseReadiness } from './infra/postgres/pool';
+import { withStartupRetry } from './infra/postgres/startupRetry';
 import { createPostgresRepositories } from './infra/postgres/repositories';
 import { createGateway } from './realtime/gateway';
 import { resolveAllowedOrigins } from './config/cors';
@@ -44,7 +45,7 @@ pool.on('error', () => console.error('[postgres] Idle database connection lost.'
 
 async function main() {
   const email = createEmailSender(process.env);
-  await applyV1Schema(pool);
+  await withStartupRetry('v1 schema', () => applyV1Schema(pool));
   console.info('[postgres] v1 schema ready');
 
   let _emit: LiveEmitter['emitLocation'] = () => {};

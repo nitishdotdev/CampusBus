@@ -28,16 +28,24 @@ This file is the implementation ledger. Update it in every PR that changes statu
 | Type-check (`npm run lint`) | PASS | Frontend and `apps/api` |
 | Frontend build | PASS | `VITE_API_V1_URL=https://campusmove-api.example.com npm run build` |
 | API build | PASS | `npm run api:build` |
-| Full test suite | PASS, 473 of 473, 0 skipped, 58 files | PostgreSQL 16 plus verified TLS, CI-equivalent setup |
-| Full test suite on PostgreSQL 18 | PASS, 473 of 473, plain and TLS | Local PostgreSQL 18.7 (embedded binaries). CI matrix added for 16 and 18 |
+| Full test suite | PASS, 483 of 483, 0 skipped, 59 files (473 baseline plus 10 startup-retry tests) | PostgreSQL 16 plus verified TLS, CI-equivalent setup |
+| Full test suite on PostgreSQL 18 | PASS, 483 of 483, plain and TLS | Local PostgreSQL 18.7 (embedded binaries). CI matrix added for 16 and 18 |
 | Clean install from lockfile | PASS | `npm ci` on the recovered branch |
 | API health endpoints (local, built bundle, TLS database) | `/healthz` 200; `/readyz` 503 `NO_CAMPUS_PROVISIONED` on an empty database | Expected. `/healthz` is the Render health check |
 | Browser before-state (Chromium 158, public routes, 390 and 1280 px) | No horizontal overflow; no console errors on landing and roles | Screenshots in `qa/before/`. Chrome 109 itself was not run |
 | Production frontend deployment | READY at `d6b36f9` | Vercel project `campus-bus`, production target |
 | Production API deployment | Succeeded at `d6b36f9` (2026-11-28 08:35 UTC) | Render service `CampusBus`, auto-deploy on `main` |
 | Production database schema | `v1` tables present | Neon project `CampusBus` (PostgreSQL 18) |
+| Production data (read-only counts) | 1 campus, 4 users, 1 bus, 1 route, 1 trip | Neon, single branch and endpoint. Readiness query passes against this endpoint |
+| Production restarts | Two instance restarts on 2026-12-02 (11:37 and 15:01 UTC). The 15:01 restart logged `startup failed: Connection terminated due to connection timeout` | Root cause: one-attempt schema step against a 1-second pool connect timeout. Retry added (see below) |
 
 The sandbox cannot reach the production hostnames directly. HTTP checks of `/healthz` and `/readyz` against production are therefore NOT TESTED.
+
+## Startup reliability
+
+- `applyV1Schema` now runs through `withStartupRetry` (5 attempts, 1s base, doubling). It is idempotent, so retries are safe.
+- The pool `connectionTimeoutMillis` (1000 ms) is unchanged. It governs live request latency and was not altered.
+- Not yet verified: a production restart that exercises the retry. This needs a controlled restart or an observed transient failure.
 
 ## Correction to earlier status
 
