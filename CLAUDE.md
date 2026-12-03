@@ -34,3 +34,7 @@ Read CONTEXT.md before naming or creating domain entities.
 - GPS plausibility: the server rejects jumps faster than its speed limit (IMPLAUSIBLE_JUMP). Fixtures must match distance to time (about 20 m per 3 s at 6.5 m/s).
 - Freshness: fixes older than the freshness window are kept as history only (NOT_FRESH). A live position needs recent fixes.
 - Production mode rejects localhost CORS origins and requires HTTPS origins. The QA stack uses non-localhost names with a local TLS proxy.
+- Sandbox resets leave stale PostgreSQL lock files. Before starting a cluster, check the data directory for postmaster.pid and the socket lock /tmp/.s.PGSQL.<port>.lock. If the port refuses connections, remove them and start again. Restore scripts must not hide start failures.
+- Leaflet controls: the zoom control is top-right. Bottom-right holds Recenter and bottom-left holds the legend. Overlays must not reuse those corners.
+- Offline markers: dim only the vehicle icon. Dimming the whole marker drops the route label below 4.5:1.
+- Accessibility baseline: run scripts/qa/axe-scan.mjs after UI changes. Automated rules do not replace keyboard or screen-reader testing.

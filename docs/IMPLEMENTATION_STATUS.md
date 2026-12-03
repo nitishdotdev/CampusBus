@@ -57,8 +57,17 @@ The sandbox cannot reach the production hostnames directly. HTTP checks of `/hea
 | Driver start-trip helper text ran to three lines | Copy too long | Fixed: one sentence |
 | Live bus shows GPS Unavailable after seeding | Seed sent past or implausibly fast fixes. The server correctly rejected them (`IMPLAUSIBLE_JUMP`) | Fixed in seed (realistic motion, continues from last position) |
 | Admin API requests "failed" in capture | Harness navigated away during polling (`ERR_ABORTED`) | Fixed in harness; not an app defect |
-| Driver map legend crowds map on 390 px | Legend and Recenter control overlap | OPEN |
+| Driver map legend and zoom control overlap on 390 px | Zoom sat bottom-right under Recenter | Fixed: zoom top-right; tile notice moved into the legend |
+| Offline bus label below 4.5:1 contrast | Offline rule dimmed the whole marker | Fixed: only the vehicle icon is dimmed |
+| Muted italic text 2.56:1 on admin buses | text-slate-400 | Fixed: text-slate-500 (4.76:1) |
 | Admin desktop sign-in timeout (one run) | Not reproduced in five probes | Closed as transient; watch in future runs |
+
+### Accessibility (automated)
+
+- `scripts/qa/axe-scan.mjs`: axe-core, WCAG 2.0 A/AA, 2.1 AA and 2.2 AA rules, on 38 page-and-width combinations (public, admin, student, driver; 390 px and 1280 px).
+- Before the fixes: 3 colour-contrast and 6 target-size violations.
+- After the fixes: 0 violations.
+- NOT covered by automation, still needs manual testing: keyboard-only journeys, focus order inside dialogs, screen-reader announcements of live GPS state, and reduced-motion behaviour on device.
 
 ## Startup reliability
 
