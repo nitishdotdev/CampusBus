@@ -28,8 +28,8 @@ This file is the implementation ledger. Update it in every PR that changes statu
 | Type-check (`npm run lint`) | PASS | Frontend and `apps/api` |
 | Frontend build | PASS | `VITE_API_V1_URL=https://campusmove-api.example.com npm run build` |
 | API build | PASS | `npm run api:build` |
-| Full test suite | PASS, 514 of 514, 0 skipped, 60 files (473 baseline plus 41 startup-retry and recovery tests) | PostgreSQL 16 plus verified TLS, CI-equivalent setup |
-| Full test suite on PostgreSQL 18 | PASS, 514 of 514, TLS | Local PostgreSQL 18.7 (embedded binaries). CI matrix added for 16 and 18 |
+| Full test suite | PASS, 518 of 518, 0 skipped, 60 files (473 baseline plus startup-retry, recovery and deadline tests) | PostgreSQL 16 plus verified TLS, CI-equivalent setup |
+| Full test suite on PostgreSQL 18 | PASS, 518 of 518, TLS | Local PostgreSQL 18.7 (embedded binaries). CI matrix added for 16 and 18 |
 | Clean install from lockfile | PASS | `npm ci` on the recovered branch |
 | API health endpoints (local, built bundle, TLS database) | `/healthz` 200; `/readyz` 503 `NO_CAMPUS_PROVISIONED` on an empty database | Expected. `/healthz` is the Render health check |
 | Browser before-state (Chromium 158, public routes, 390 and 1280 px) | No horizontal overflow; no console errors on landing and roles | Screenshots in `qa/before/`. Chrome 109 itself was not run |
@@ -40,6 +40,25 @@ This file is the implementation ledger. Update it in every PR that changes statu
 | Production restarts | Two instance restarts on 2026-12-02 (11:37 and 15:01 UTC). The 15:01 restart logged `startup failed: Connection terminated due to connection timeout` | Root cause: one-attempt schema step against a 1-second pool connect timeout. Retry added (see below) |
 
 The sandbox cannot reach the production hostnames directly. HTTP checks of `/healthz` and `/readyz` against production are therefore NOT TESTED.
+
+## Authenticated QA (local, isolated)
+
+- Environment: `scripts/qa/env-up.sh` (idempotent; production mode; HTTPS through local proxies; database `campusmove_qa`).
+- Seed: `scripts/qa/seed.mjs` (HTTP API only; idempotent; 2 drivers, 2 students, 2 routes, 3 buses, 3 schedules, 2 announcements, completed and active trips).
+- Capture: `scripts/qa/capture.mjs` signs in through the real form for admin, student and driver at 390, 768 and 1280 px. Last run: 9 of 9 sign-ins, 0 redirects, 0 real request failures.
+- Sandbox limitation: OpenStreetMap tiles are blocked (no internet). The map shows its unavailable state. Not an app defect.
+
+### Defects found and status
+
+| Finding | Cause | Status |
+|---|---|---|
+| Admin "routes live" always 0 | Route payload has no `status`; count filtered on it | Fixed: derived from buses with active trips |
+| Driver status pill wrapped to two lines | Missing `whitespace-nowrap` | Fixed |
+| Driver start-trip helper text ran to three lines | Copy too long | Fixed: one sentence |
+| Live bus shows GPS Unavailable after seeding | Seed sent past or implausibly fast fixes. The server correctly rejected them (`IMPLAUSIBLE_JUMP`) | Fixed in seed (realistic motion, continues from last position) |
+| Admin API requests "failed" in capture | Harness navigated away during polling (`ERR_ABORTED`) | Fixed in harness; not an app defect |
+| Driver map legend crowds map on 390 px | Legend and Recenter control overlap | OPEN |
+| Admin desktop sign-in timeout (one run) | Not reproduced in five probes | Closed as transient; watch in future runs |
 
 ## Startup reliability
 

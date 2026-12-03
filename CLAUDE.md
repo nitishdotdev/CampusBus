@@ -27,3 +27,10 @@ Read CONTEXT.md before naming or creating domain entities.
 
 - Startup timeout: the pool connect timeout is 1 second. Neon can exceed that on wake, so a one-attempt schema step exits the process and causes a Render restart loop. Startup steps must retry (`withStartupRetry`). Do not raise the runtime timeout to hide this.
 - Test infrastructure is lost on sandbox reset (local PostgreSQL, `/etc/hosts`). Run `/tmp/env-up.sh` before the suite. Do not read a `ECONNREFUSED` on 5432, 5433, 54330 or 54331 as a code regression.
+
+- Session storage: the refresh token lives in sessionStorage, which is per tab. A new tab is signed out by design. QA must reuse one tab per role.
+- Login limiter: in-memory per API process, 60 s window. It persists after the window in practice. Restarting the local QA API clears it. Do not bypass it in code.
+- Navigating away from a polling page aborts its requests (ERR_ABORTED). Treat that as harness noise, not an app failure.
+- GPS plausibility: the server rejects jumps faster than its speed limit (IMPLAUSIBLE_JUMP). Fixtures must match distance to time (about 20 m per 3 s at 6.5 m/s).
+- Freshness: fixes older than the freshness window are kept as history only (NOT_FRESH). A live position needs recent fixes.
+- Production mode rejects localhost CORS origins and requires HTTPS origins. The QA stack uses non-localhost names with a local TLS proxy.
