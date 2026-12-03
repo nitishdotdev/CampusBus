@@ -77,7 +77,8 @@ export const MapView: React.FC<MapViewProps> = ({
       minZoom: 4,
     });
 
-    L.control.zoom({ position: 'bottomright' }).addTo(map);
+    // Top-right keeps the zoom buttons clear of the bottom-right Recenter control and the bottom-left legend.
+L.control.zoom({ position: 'topright' }).addTo(map);
 
     const tileLayer = L.tileLayer(tileUrl, {
       maxZoom: 19,
@@ -513,12 +514,6 @@ export const MapView: React.FC<MapViewProps> = ({
       <div ref={mapContainerRef} role="region" aria-label="Campus transit map" className="w-full h-full z-0" />
 
       {/* Network / Tile loading notice banner */}
-      {tileError && (
-        <div className="absolute top-3 right-3 z-10 max-w-[8.5rem] sm:max-w-none bg-amber-100 text-amber-950 text-[11px] font-bold px-3 py-1.5 rounded-xl shadow-md flex items-center gap-1.5 backdrop-blur-xs">
-          <AlertCircle className="w-3.5 h-3.5" />
-          <span>Background map unavailable</span>
-        </div>
-      )}
 
       <div className="absolute bottom-3 right-3 z-10 flex flex-col items-end gap-2">
         <button
@@ -546,6 +541,9 @@ export const MapView: React.FC<MapViewProps> = ({
         <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />Live</span>
         <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true" />Stale: no update for 20 s</span>
         <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-slate-400" aria-hidden="true" />Offline: no update for 2 min</span>
+        {tileError && (
+          <span role="status" className="flex items-center gap-1.5 font-bold text-amber-900"><AlertCircle className="w-3 h-3" aria-hidden="true" />Background map unavailable</span>
+        )}
       </div>
 
       {/* Campus Transit Network Info Overlay */}

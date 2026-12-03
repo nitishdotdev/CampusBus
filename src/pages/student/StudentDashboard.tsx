@@ -24,6 +24,7 @@ import {
   AlertCircle,
   CheckCircle2,
 } from 'lucide-react';
+import { routeDisplayName } from '../../services/routeLabel';
 
 type Schedule = UiSchedule;
 
@@ -181,7 +182,7 @@ export const StudentDashboard: React.FC = () => {
               {upcomingSchedules.map((s) => (
                 <div key={s.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div>
-                    <span className="font-bold text-slate-900">Route {routeNameById.get(s.route_id) ?? 'Unknown route'}</span>
+                    <span className="font-bold text-slate-900">{routeDisplayName(routeNameById.get(s.route_id))}</span>
                     <span className="text-slate-600 ml-2">Vehicle {busNumberById.get(s.bus_id) ?? 'Unknown vehicle'}</span>
                   </div>
                   <div className="flex items-center gap-2">

@@ -259,11 +259,12 @@ export const ETAIndicator: React.FC<{
     );
   }
 
+  // Wrap inside narrow tiles: the status badge must never spill past its card.
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-base font-bold text-slate-900">{timeText}</span>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+      <span className="text-base font-bold text-slate-900 min-w-0">{timeText}</span>
       <span
-        className={`px-1.5 py-0.5 rounded text-[11px] font-bold tracking-wider uppercase border ${confidenceBadge.bg}`}
+        className={`shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded text-[11px] font-bold tracking-wider uppercase border ${confidenceBadge.bg}`}
       >
         {confidenceBadge.label}
       </span>

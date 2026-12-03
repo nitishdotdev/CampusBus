@@ -13,6 +13,8 @@ export const AdminDashboard: React.FC = () => {
   const activeBuses = buses.filter(bus => bus.activeTripId);
   const available = buses.filter(bus => bus.operationalStatus === 'ACTIVE' && !bus.activeTripId);
   const live = activeBuses.filter(bus => bus.trackingStatus === 'LIVE' && !bus.isSimulated);
+  // Routes have no status field from the API. A route is live when one of its buses has an active trip.
+  const liveRouteCount = new Set(activeBuses.map(bus => bus.currentRouteId).filter(Boolean)).size;
   const activeAlerts = emergencyAlerts.filter(alert => alert.status === 'ACTIVE');
   const [error, setError] = React.useState('');
 
@@ -108,7 +110,7 @@ export const AdminDashboard: React.FC = () => {
             <span className="p-2 rounded-lg bg-amber-50 text-amber-600"><Activity className="w-4 h-4" /></span>
           </div>
           <div className="text-2xl sm:text-3xl font-black text-amber-600 mt-2 font-mono">{activeBuses.length}</div>
-          <p className="text-[11px] text-slate-500 mt-1">{routes.filter((r) => r.status === 'LIVE').length} routes live</p>
+          <p className="text-[11px] text-slate-500 mt-1">{liveRouteCount} {liveRouteCount === 1 ? 'route' : 'routes'} live</p>
         </div>
 
         <div className={`bg-white p-5 rounded-2xl border ${activeAlerts.length > 0 ? 'border-2 border-rose-500' : 'border-slate-200'}`}>

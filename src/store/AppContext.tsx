@@ -3,7 +3,7 @@ import type { Bus, CampusNotification, College, EmergencyAlert, Route, RouteStat
 import { authService, type SessionRestoration } from '../services/authService';
 import { locationService, type LocationServiceState } from '../services/locationService';
 import { tripService } from '../services/tripService';
-import { listCampuses, type V1Campus } from '../services/v1/auth';
+import { getCurrentCampus, listCampuses, type V1Campus } from '../services/v1/auth';
 import { v1AlertToUi, v1BusToUi, v1NotificationToUi, v1RouteToUi, v1TripToUi } from '../services/v1/adapters';
 import { busesV1 } from '../services/v1/buses';
 import { alertsV1, notificationsV1 } from '../services/v1/notifications';
@@ -61,6 +61,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const retrySessionRestore = useCallback(() => setRestoreAttempt(attempt => attempt + 1), []);
   const [currentUser, setCurrentUser] = useState<User | null>(authService.getCurrentUser());
   const [campuses, setCampuses] = useState<V1Campus[]>([]);
+  // Campus records change rarely. Background polling reuses the last list instead of refetching it every cycle.
+  const campusesRef = useRef<V1Campus[]>([]);
   const [buses, setBuses] = useState<Bus[]>([]);
   const [routes, setRoutes] = useState<Route[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -109,25 +111,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return locationService.subscribe(setLocationState);
   }, [currentUser]);
 
-  const loadData = useCallback(async (showLoading = false) => {
+  const loadData = useCallback(async (showLoading = false, refreshCampuses = showLoading) => {
     if (!currentUser) return;
     const version = ++requestVersion.current;
     if (showLoading) setIsLoadingData(true);
     const stillCurrent = () => requestVersion.current === version && authService.getCurrentUser() === currentUser;
     try {
-      const [campusRecords, busRecords, routeRecords, notificationRows, alertRows, tripRows, activeRows] = await Promise.all([
-        listCampuses(),
+      const needCampuses = refreshCampuses || campusesRef.current.length === 0;
+      const [campusPublic, ownCampus, busRecords, routeRecords, notificationRows, alertRows, tripRows] = await Promise.all([
+        needCampuses ? listCampuses() : Promise.resolve(null),
+        // Own campus carries the dispatch phone the public list omits. Failure leaves the phone unset.
+        needCampuses ? getCurrentCampus().catch(() => null) : Promise.resolve(null),
         allPages(page => busesV1.list(page, 100)),
         allPages(page => routesV1.list(page, 100)),
         notificationsV1.list(),
         currentUser.role === 'ADMIN' ? alertsV1.list() : Promise.resolve(null),
         currentUser.role === 'STUDENT' ? Promise.resolve(null) : tripsV1.list(1, 100),
-        currentUser.role === 'DRIVER' ? tripsV1.list(1, 1, 'ACTIVE') : Promise.resolve(null),
       ]);
+      // Drivers need their active trip. Reuse it from the list above; query only when it is not in that page.
+      const activeInPage = currentUser.role === 'DRIVER' && tripRows ? tripRows.items.find(trip => trip.status === 'ACTIVE') : undefined;
+      const campusFetched = campusPublic && ownCampus
+        ? campusPublic.map(campus => (campus.id === ownCampus.id ? { ...campus, dispatchPhone: ownCampus.dispatchPhone } : campus))
+        : campusPublic;
+      // When the page holds every trip (total fits), an absent active trip is definitive, so no second query is needed.
+      const pageIsComplete = !!tripRows && tripRows.total <= tripRows.items.length;
+      const activeRows = currentUser.role !== 'DRIVER' ? null
+        : activeInPage && tripRows ? { ...tripRows, items: [activeInPage] }
+        : pageIsComplete && tripRows ? { ...tripRows, items: [] }
+        : await tripsV1.list(1, 1, 'ACTIVE');
+      if (campusFetched) { campusesRef.current = campusFetched; }
+      const campusRecords = campusFetched ?? campusesRef.current;
       if (!stillCurrent()) return;
       const fleet = busRecords.map(bus => v1BusToUi(bus));
       const tracking = routeTracking(fleet);
-      setCampuses(campusRecords);
+      if (campusFetched) setCampuses(campusFetched);
       locationService.setReportingInterval(campusRecords.find(campus => campus.id === currentUser.collegeId)?.gpsIntervalSeconds ?? 3);
       setBuses(fleet);
       setRoutes(routeRecords.map(route => v1RouteToUi(route, tracking.get(route.id))));
@@ -213,7 +230,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     emergencyAlerts, activeEmergencyCount: emergencyAlerts.filter(item => item.status === 'ACTIVE').length,
     isLoadingData, dataError, locationState,
     toggleSimulatedOffline: simulate => locationService.toggleSimulatedOffline(simulate),
-    refreshData: () => loadData(),
+    refreshData: () => loadData(false, true),
 
   };
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

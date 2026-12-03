@@ -14,7 +14,7 @@ CampusBus serves login campuses from `v1.campuses`. A new or restored database h
 
 ## 1. Confirm the target database
 
-Before any write, confirm that the Render service `campusmove-api` uses the intended production database:
+Before any write, confirm that the Render service `CampusBus` (ID `srv-danrh2o473hc73af7020`, public origin `campusmove-nahp.onrender.com`) uses the intended production database. The service name in `render.yaml` is `campusmove-api`; the live service has a different name, so do not rename it or sync the Blueprint without checking this first:
 
 1. In Render, open the service's Environment settings and confirm `DATABASE_URL` points at the production database. Do not copy the value into logs or chat.
 2. Confirm the Neon project, branch and database against that binding. Run the read-only inventory with the trusted connection and TLS settings from the secret store:

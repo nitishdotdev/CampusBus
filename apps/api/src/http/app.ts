@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
+import { secretMatches } from '../security/secrets';
 import { accountStatus, assignment, busCreate, busPatch, driverAssignment, emptyBody, idParam, routeAssignment, routeCreate, routePatch, scheduleCreate, schedulePatch, transport } from './validation';
 import { buildCorsOptions } from '../config/cors';
 import { bootstrapAdminSchema, passwordSchema, type AuthService } from '../auth/service';
@@ -141,13 +142,21 @@ export function createApp(deps: AppDeps) {
       catch { return false; }
     }, 'Use a valid IANA time zone').default('UTC'),
   }).strict();
+  // Anonymous callers (login picker) get campus identity only. The dispatch phone is operational data and is
+  // returned to authenticated members of that campus through /campuses/current.
   app.get('/api/v1/campuses', wrap(async (_req, res) => {
     if (!deps.campuses) { res.status(500).json({ error: 'INTERNAL_ERROR' }); return; }
-    res.json(await deps.campuses.list());
+    res.json((await deps.campuses.list()).map(({ dispatchPhone: _phone, ...publicFields }) => publicFields));
+  }));
+  app.get('/api/v1/campuses/current', auth, wrap(async (req, res) => {
+    if (!deps.campuses) { res.status(500).json({ error: 'INTERNAL_ERROR' }); return; }
+    const campus = await deps.campuses.findById(req.principal!.campusId);
+    if (!campus) { res.status(404).json({ error: 'NOT_FOUND' }); return; }
+    res.json(campus);
   }));
   app.post('/api/v1/campuses', wrap(async (req, res) => {
     const secret = deps.bootstrapSecret ?? '';
-    if (!secret || req.headers['x-bootstrap-secret'] !== secret) {
+    if (!secretMatches(req.headers['x-bootstrap-secret'], secret)) {
       res.status(403).json({ error: 'FORBIDDEN' }); return;
     }
     if (!deps.campuses) { res.status(500).json({ error: 'INTERNAL_ERROR' }); return; }
@@ -175,7 +184,7 @@ export function createApp(deps: AppDeps) {
   ar.post('/login', wrap(async (req, res) => { res.json(await deps.auth.login(req.body)); }));
   ar.post('/bootstrap-admin', wrap(async (req, res) => {
     const secret = deps.bootstrapSecret ?? '';
-    if (!secret || req.headers['x-bootstrap-secret'] !== secret) {
+    if (!secretMatches(req.headers['x-bootstrap-secret'], secret)) {
       res.status(403).json({ error: 'FORBIDDEN' });
       return;
     }
