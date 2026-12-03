@@ -94,3 +94,18 @@ body {
     @apply outline outline-2 outline-offset-2 outline-campus-focus;
   }
 }
+
+@layer components {
+  .campus-portal-link {
+    @apply inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-campus-ink hover:bg-campus-canvas;
+  }
+  .campus-role-icon {
+    @apply grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-campus-accent/10 text-campus-accent;
+  }
+  .campus-portal :is(a, button, input, select):focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-campus-focus;
+  }
+  .campus-portal .campus-hero-action:focus-visible {
+    @apply outline-campus-on-accent;
+  }
+}

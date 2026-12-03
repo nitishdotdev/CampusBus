@@ -1,6 +1,6 @@
 # CampusBus implementation status
 
-Last verified: 2026-12-02 against `main` at `d6b36f9` (merge of PR #18).
+Foundation merged on 2026-12-03 in PR #19. The production observations dated 2026-12-02 below refer to the previous baseline, `d6b36f9`.
 
 This file is the implementation ledger. Update it in every PR that changes status. It supersedes the earlier CampusMove/MongoDB status table, which is removed.
 
@@ -20,6 +20,7 @@ This file is the implementation ledger. Update it in every PR that changes statu
 | #16 | `bdc2516` | Telemetry synchronization and emergency alert reliability |
 | #17 | `f5a3c7b` | Trip and tracking operational states |
 | #18 | `d6b36f9` | CampusBus portal entry points and role workspaces |
+| #19 | `7871f929` | Foundation recovery, startup and QA coverage, access scoping, performance and accessibility fixes |
 
 ## Verified on 2026-12-02
 
@@ -91,10 +92,9 @@ The polling figures come from one 30-second window each, so they are indicative 
 
 ## Release status
 
-- Branch: `chore/campusbus-foundation`, 21 local commits on `d6b36f9`. Not pushed.
-- Push blocker: GitHub returns `403 Resource not accessible by integration` on branch creation. Git has no credentials in the sandbox. Archive: `/mnt/user-data/outputs/campusbus-foundation-d6b36f9.mbox`.
-- Student dashboard: ETA status badge wraps inside its tile, and route labels no longer repeat the word Route. Before-and-after captures: qa/ folder in the session outputs.
-- Remaining Phase 2 work: UI/UX redesign of all roles, manual keyboard and screen-reader testing, live-map and Socket.IO measurement, GPS network-recovery verification, before-and-after visual review.
+- [Foundation PR #19](https://github.com/nitishdotdev/CampusBus/pull/19) merged all 23 archive commits and two follow-up corrections. The PostgreSQL 16 and 18 jobs both passed with TLS, with 531 tests per version. The QA seed now checks that the server accepted the recorded positions.
+- Public pages: redesigned landing, role picker and login. Chromium checks covered 360, 390, 768 and 1280 px. All 24 public page and width combinations passed the axe checks and had no horizontal overflow. The sign-in form had nine visible keyboard focus stops, and student, driver and admin sign-ins passed against the isolated QA API.
+- Manual screen-reader testing, physical-device GPS acceptance and live network recovery remain open.
 
 ## Startup reliability
 
@@ -117,9 +117,8 @@ The polling figures come from one 30-second window each, so they are indicative 
 |---|---|---|
 | Physical multi-device GPS acceptance (brief section 31) | NOT TESTED | Requires a driver phone, a student device and an admin device. Do not mark PASS without it. |
 | Render health check path | Dashboard value is empty. `render.yaml` and `docs/DEPLOYMENT.md` specify `/healthz`. The Render connector has no action that sets it. | Set `/healthz` in the Render dashboard for `CampusBus`, then verify production. Not a code change. |
-| GitHub write access | Connector returns 403 on branch creation. Identity is `nitishdotdev`. | The GitHub App lacks write permission on `nitishdotdev/CampusBus`. Grant Contents and Pull requests write access, then retry. |
 | Render service name | Live service is `CampusBus` (`srv-danrh2o473hc73af7020`). `render.yaml` says `campusmove-api`. | Documented in `render.yaml` and `PRODUCTION_BOOTSTRAP.md`. Not renamed, to avoid a duplicate service on Blueprint sync. |
-| Database version | CI tests PostgreSQL 16 and 18. Neon production runs 18. | Confirm the matrix passes on GitHub once write access is restored. |
+| Database version | GitHub CI passed PostgreSQL 16 and 18. Neon production runs 18. | Keep both versions in the matrix. |
 | Legacy `public` schema tables in Neon | Present alongside `v1`. | Keep until a verified migration and backup exist. Do not drop. |
 | Vercel custom domain | `campus-bus-delta.vercel.app` is the documented URL. Not verified from the sandbox. | Confirm the alias in the Vercel dashboard. |
 | Design system | Current palette retained: indigo/slate, Plus Jakarta Sans. | See `docs/DESIGN_SYSTEM.md`. |
@@ -127,7 +126,6 @@ The polling figures come from one 30-second window each, so they are indicative 
 
 ## Next PRs
 
-1. Design tokens: centralize existing indigo/slate values and component classes without visual change.
-2. Application redesign, applied in slices per role: public, student, driver, admin.
-3. Production hardening: health-check configuration, PostgreSQL 18 CI, legacy cleanup plan.
-4. Physical GPS acceptance, once devices and an authorized tester are available.
+1. Continue the application redesign with the student, driver and admin workspaces.
+2. Review the Render health-check configuration and legacy database cleanup plan.
+3. Run physical-device GPS acceptance with a driver phone and separate student and admin devices.

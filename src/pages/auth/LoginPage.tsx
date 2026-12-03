@@ -186,186 +186,177 @@ export const LoginPage: React.FC = () => {
     : `/login${intendedRole ? `?role=${intendedRole.toLowerCase()}` : ''}`;
 
   return (
-    <div className="campus-surface min-h-screen flex flex-col">
+    <div className="campus-portal campus-surface min-h-screen flex flex-col">
       <PortalHeader>
-        <Link to="/roles" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-slate-700">
+        <Link to="/roles" className="campus-portal-link">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Switch role
         </Link>
       </PortalHeader>
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-sm">
-          <div className="text-center mb-8">
-            <h1 className="campus-heading text-3xl font-extrabold tracking-tight">{heading}</h1>
-          </div>
+      <main className="mx-auto w-full max-w-md px-4 py-8 sm:py-12">
+        <div className="campus-panel p-5 sm:p-7">
+          <h1 className="campus-heading mb-6 text-2xl font-extrabold tracking-tight sm:text-3xl">{heading}</h1>
+          {error && (
+            <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2 text-sm text-rose-700" role="alert">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+          {notice && !error && (
+            <div className="mb-4 p-3 bg-blue-50 border border-blue-100 rounded-xl text-sm text-blue-800" role="status">
+              {notice}
+            </div>
+          )}
 
-          <div className="campus-panel p-5 sm:p-6">
-            {error && (
-              <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2 text-sm text-rose-700" role="alert">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>{error}</span>
-              </div>
-            )}
-            {notice && !error && (
-              <div className="mb-4 p-3 bg-blue-50 border border-blue-100 rounded-xl text-sm text-blue-800" role="status">
-                {notice}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                  <label htmlFor="campus" className="block text-xs font-bold text-slate-700 mb-1">Campus</label>
-                  <div className="relative">
-                    <Building2 className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                    {campusLoading ? (
-                      <div className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-400">
-                        Loading campuses…
-                      </div>
-                    ) : campusError || campuses.length === 0 ? (
-                      <div className="w-full pl-9 pr-3 py-2.5 bg-rose-50 border border-rose-200 rounded-xl text-sm text-rose-600">
-                        <p role="status">{campusError || 'No campuses are available yet. Select Retry, or ask your campus administrator to finish setting up CampusBus.'}</p>
-                        <button type="button" className="min-h-11 font-semibold underline" onClick={() => setCampusLoadAttempt(attempt => attempt + 1)}>
-                          Retry campus directory
-                        </button>
-                      </div>
-                    ) : (
-                      <select
-                        id="campus"
-                        value={campusId}
-                        onChange={(e) => setCampusId(e.target.value)}
-                        disabled={mode === 'confirm-reset' || isSubmitting}
-                        required
-                        className="w-full min-h-11 pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        {campuses.length > 1 && <option value="">Select campus…</option>}
-                        {campuses.map((c) => (
-                          <option key={c.id} value={c.id}>{c.name}</option>
-                        ))}
-                      </select>
-                    )}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="campus" className="mb-1 block text-sm font-semibold text-campus-ink">Campus</label>
+              <div className="relative">
+                <Building2 className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                {campusLoading ? (
+                  <div className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-600" role="status">
+                    Loading campuses…
                   </div>
-                </div>
-
-              {mode === 'register' && (
-                <>
-                  <div>
-                    <label htmlFor="full-name" className="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
-                    <div className="relative">
-                      <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                      <input
-                        id="full-name"
-                        type="text"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Your full name"
-                        required
-                        autoComplete="name"
-                        className="w-full min-h-11 pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      />
-                    </div>
+                ) : campusError || campuses.length === 0 ? (
+                  <div className="w-full pl-9 pr-3 py-2.5 bg-rose-50 border border-rose-200 rounded-xl text-sm text-rose-600">
+                    <p role="status">{campusError || 'No campuses are available yet. Select Retry, or ask your campus administrator to finish setting up CampusBus.'}</p>
+                    <button type="button" className="min-h-11 font-semibold underline" onClick={() => setCampusLoadAttempt(attempt => attempt + 1)}>
+                      Retry campus directory
+                    </button>
                   </div>
-                </>
-              )}
-
-              <div>
-                <label htmlFor="email" className="block text-xs font-bold text-slate-700 mb-1">Email</label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                  <input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@college.edu"
+                ) : (
+                  <select
+                    id="campus"
+                    value={campusId}
+                    onChange={(e) => setCampusId(e.target.value)}
+                    disabled={mode === 'confirm-reset' || isSubmitting}
                     required
-                    autoComplete="email"
-                    readOnly={mode === 'confirm-reset' || isSubmitting}
-                    className="w-full min-h-11 pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-              </div>
-
-              {mode === 'confirm-reset' && (
-                <div>
-                  <label htmlFor="reset-code" className="block text-xs font-bold text-slate-700 mb-1">Email code</label>
-                  <input id="reset-code" value={otp} onChange={(e) => setOtp(e.target.value)}
-                    inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required
-                    className="w-full min-h-11 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                </div>
-              )}
-
-              {mode !== 'request-reset' && <div>
-                <label htmlFor="password" className="block text-xs font-bold text-slate-700 mb-1">{mode === 'confirm-reset' ? 'New password' : 'Password'}</label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                  <input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={mode === 'login' ? 'Enter password' : 'Min 8 characters'}
-                    minLength={mode === 'login' ? undefined : 8}
-                    maxLength={mode === 'login' ? 256 : 72}
-                    required
-                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                    className="w-full min-h-11 pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 min-h-11 min-w-11 inline-flex items-center justify-center text-slate-400 hover:text-slate-600 cursor-pointer"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="w-full min-h-11 pl-9 pr-3 py-2.5 bg-campus-canvas border border-campus-border rounded-lg text-sm"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>}
-
-              <button
-                type="submit"
-                disabled={isSubmitting || campusLoading || campuses.length === 0}
-                className="campus-action w-full min-h-12 disabled:bg-slate-500"
-              >
-                {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
-                {isSubmitting ? 'Please wait…' : {
-                  login: 'Sign In', register: 'Create Account', 'request-reset': 'Send reset code', 'confirm-reset': 'Reset password',
-                }[mode]}
-              </button>
-            </form>
-            {(recovering || mode === 'login') && (
-              <div className="mt-2 flex flex-wrap justify-center gap-x-3 text-sm font-semibold text-blue-700">
-                {mode === 'confirm-reset' && (
-                  <button type="button" disabled={isSubmitting} onClick={() => changeMode('request-reset')} className="min-h-11 hover:underline">
-                    Request another code
-                  </button>
+                    {campuses.length > 1 && <option value="">Select campus…</option>}
+                    {campuses.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
                 )}
-                <button type="button" disabled={isSubmitting} onClick={() => changeMode(recovering ? 'login' : 'request-reset')} className="min-h-11 hover:underline">
-                  {recovering ? 'Back to sign in' : 'Forgot password?'}
+              </div>
+              </div>
+
+            {mode === 'register' && (
+              <>
+                <div>
+                  <label htmlFor="full-name" className="mb-1 block text-sm font-semibold text-campus-ink">Full Name</label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                    <input
+                      id="full-name"
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Your full name"
+                      required
+                      autoComplete="name"
+                      className="w-full min-h-11 pl-9 pr-3 py-2.5 bg-campus-canvas border border-campus-border rounded-lg text-sm"
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+
+            <div>
+              <label htmlFor="email" className="mb-1 block text-sm font-semibold text-campus-ink">Email</label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@college.edu"
+                  required
+                  autoComplete="email"
+                  readOnly={mode === 'confirm-reset' || isSubmitting}
+                  className="w-full min-h-11 pl-9 pr-3 py-2.5 bg-campus-canvas border border-campus-border rounded-lg text-sm"
+                />
+              </div>
+            </div>
+
+            {mode === 'confirm-reset' && (
+              <div>
+                <label htmlFor="reset-code" className="mb-1 block text-sm font-semibold text-campus-ink">Email code</label>
+                <input id="reset-code" value={otp} onChange={(e) => setOtp(e.target.value)}
+                  inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required
+                  className="w-full min-h-11 px-3 py-2.5 bg-campus-canvas border border-campus-border rounded-lg text-sm" />
+              </div>
+            )}
+
+            {mode !== 'request-reset' && <div>
+              <label htmlFor="password" className="mb-1 block text-sm font-semibold text-campus-ink">{mode === 'confirm-reset' ? 'New password' : 'Password'}</label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={mode === 'login' ? 'Enter password' : 'Min 8 characters'}
+                  minLength={mode === 'login' ? undefined : 8}
+                  maxLength={mode === 'login' ? 256 : 72}
+                  required
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  className="w-full min-h-11 pl-9 pr-12 py-2.5 bg-campus-canvas border border-campus-border rounded-lg text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-campus-ink cursor-pointer"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-            )}
-          </div>
+            </div>}
 
-          <div className="text-center mt-4 space-y-2">
-            {!recovering && (canSelfRegister(intendedRole) || intendedRole === null ? (
+            <button
+              type="submit"
+              disabled={isSubmitting || campusLoading || campuses.length === 0}
+              className="campus-action w-full min-h-12 disabled:bg-slate-500"
+            >
+              {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
+              {isSubmitting ? 'Please wait…' : {
+                login: 'Sign In', register: 'Create Account', 'request-reset': 'Send reset code', 'confirm-reset': 'Reset password',
+              }[mode]}
+            </button>
+          </form>
+          {(recovering || mode === 'login') && (
+            <div className="mt-2 flex flex-wrap justify-center gap-x-3 text-sm font-semibold text-blue-700">
+              {mode === 'confirm-reset' && (
+                <button type="button" disabled={isSubmitting} onClick={() => changeMode('request-reset')} className="min-h-11 hover:underline">
+                  Request another code
+                </button>
+              )}
+              <button type="button" disabled={isSubmitting} onClick={() => changeMode(recovering ? 'login' : 'request-reset')} className="min-h-11 hover:underline">
+                {recovering ? 'Back to sign in' : 'Forgot password?'}
+              </button>
+            </div>
+          )}
+          {!recovering && <div className="mt-3 border-t border-campus-border pt-2 text-center">
+            {canSelfRegister(intendedRole) || intendedRole === null ? (
               <Link
                 to={switchHref}
-                className="block text-sm text-blue-600 hover:text-blue-700 font-semibold cursor-pointer"
+                className="campus-portal-link text-campus-accent"
                 onClick={() => setError('')}
               >
-                {mode === 'login' ? "Don't have an account? Sign up" : 'Already have an account? Sign in'}
+                {mode === 'login' ? 'Create a student account' : 'Already have an account? Sign in'}
               </Link>
             ) : (
-              <p className="text-xs text-slate-600">
+              <p className="py-2 text-sm leading-relaxed text-slate-600">
                 {intendedRole === 'DRIVER'
-                  ? 'Driver accounts are provisioned by your campus admin. Public signup is not available.'
-                  : 'Admin accounts are provisioned by your campus. Public signup is not available.'}
+                  ? 'Ask your campus admin for a driver account.'
+                  : 'Contact your campus for an admin account.'}
               </p>
-            ))}
-            <Link to="/" className="block text-sm text-slate-600 hover:text-slate-700 cursor-pointer">
-              Back to Home
-            </Link>
-          </div>
+            )}
+          </div>}
         </div>
       </main>
     </div>
