@@ -28,8 +28,8 @@ This file is the implementation ledger. Update it in every PR that changes statu
 | Type-check (`npm run lint`) | PASS | Frontend and `apps/api` |
 | Frontend build | PASS | `VITE_API_V1_URL=https://campusmove-api.example.com npm run build` |
 | API build | PASS | `npm run api:build` |
-| Full test suite | PASS, 483 of 483, 0 skipped, 59 files (473 baseline plus 10 startup-retry tests) | PostgreSQL 16 plus verified TLS, CI-equivalent setup |
-| Full test suite on PostgreSQL 18 | PASS, 483 of 483, plain and TLS | Local PostgreSQL 18.7 (embedded binaries). CI matrix added for 16 and 18 |
+| Full test suite | PASS, 514 of 514, 0 skipped, 60 files (473 baseline plus 41 startup-retry and recovery tests) | PostgreSQL 16 plus verified TLS, CI-equivalent setup |
+| Full test suite on PostgreSQL 18 | PASS, 514 of 514, TLS | Local PostgreSQL 18.7 (embedded binaries). CI matrix added for 16 and 18 |
 | Clean install from lockfile | PASS | `npm ci` on the recovered branch |
 | API health endpoints (local, built bundle, TLS database) | `/healthz` 200; `/readyz` 503 `NO_CAMPUS_PROVISIONED` on an empty database | Expected. `/healthz` is the Render health check |
 | Browser before-state (Chromium 158, public routes, 390 and 1280 px) | No horizontal overflow; no console errors on landing and roles | Screenshots in `qa/before/`. Chrome 109 itself was not run |
@@ -43,9 +43,13 @@ The sandbox cannot reach the production hostnames directly. HTTP checks of `/hea
 
 ## Startup reliability
 
-- `applyV1Schema` now runs through `withStartupRetry` (5 attempts, 1s base, doubling). It is idempotent, so retries are safe.
+- `applyV1Schema` runs through `withStartupRetry`: 5 attempts, 1s base, doubling, 8s cap, 30s total deadline, 20% jitter.
+- Only transient errors are retried: node network codes, SQLSTATE class 08, 57P01/57P03, 53300, and pg pool timeout messages. Auth (28xxx), catalog (3D000) and schema (42xxx) errors fail on the first attempt. Unknown errors are permanent.
+- Logs redact connection strings and password assignments.
+- The schema is idempotent: every DDL uses IF NOT EXISTS, and it runs in one transaction under an advisory lock.
+- Integration tests (`apps/api/tests/startup-recovery.integration.test.ts`) cover outage, mid-window recovery through a TCP forwarder, bounded unavailability, invalid role, permanent SQL error, idempotent re-run, and health and readiness after recovery.
 - The pool `connectionTimeoutMillis` (1000 ms) is unchanged. It governs live request latency and was not altered.
-- Not yet verified: a production restart that exercises the retry. This needs a controlled restart or an observed transient failure.
+- Production: no restart or error log since 15:05 UTC on 2026-12-02 (Render logs, read-only). Recovery has not been observed in production, and it was not induced.
 
 ## Correction to earlier status
 
