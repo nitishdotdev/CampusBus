@@ -62,6 +62,10 @@ export async function withTransaction<T>(pool: pg.Pool, execute: (client: pg.Poo
 export async function applyV1Schema(pool: pg.Pool): Promise<void> {
   await withTransaction(pool, async client => {
     // One v1 migrator per database, including concurrent Render starts.
+    // Bounded so a stalled migrator or slow database fails the attempt instead of blocking startup.
+    // SET LOCAL is transaction-scoped and does not change the pool or runtime settings.
+    await client.query("SET LOCAL lock_timeout = '5s'");
+    await client.query("SET LOCAL statement_timeout = '20s'");
     await client.query('SELECT pg_advisory_xact_lock(476201, 1)');
     await client.query(loadSchemaSql());
   });

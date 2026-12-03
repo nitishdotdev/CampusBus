@@ -8,6 +8,15 @@
  * schema errors fail immediately so misconfiguration is visible, not hidden
  * behind a long retry window. Unknown errors are treated as permanent.
  */
+/** Thrown when the total startup deadline expires while an attempt is still running. */
+export class StartupDeadlineError extends Error {
+  readonly code = 'STARTUP_DEADLINE';
+  constructor(label: string, deadlineMs: number) {
+    super(`${label} did not finish within the ${deadlineMs}ms startup budget`);
+    this.name = 'StartupDeadlineError';
+  }
+}
+
 export interface StartupRetryOptions {
   /** Total attempts including the first. Default 5. */
   attempts?: number;
@@ -29,8 +38,9 @@ export interface StartupRetryOptions {
 const TRANSIENT_NODE_CODES = new Set([
   'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EHOSTUNREACH', 'ENETUNREACH', 'EAI_AGAIN', 'EPIPE',
 ]);
-// SQLSTATE: class 08 connection exception, 57P01 admin shutdown, 57P03 cannot connect now, 53300 too many connections.
-const TRANSIENT_SQLSTATE = /^08|^57P0[13]$|^53300$/;
+// SQLSTATE: class 08 connection exception, 57P01 admin shutdown, 57P03 cannot connect now, 53300 too many connections,
+// 55P03 lock not available (another migrator holds the lock), 57014 query canceled (statement timeout).
+const TRANSIENT_SQLSTATE = /^08|^57P0[13]$|^53300$|^55P03$|^57014$/;
 const TRANSIENT_MESSAGE = /Connection terminated|timeout exceeded when trying to connect|connection timeout/i;
 
 export function isTransientDatabaseError(error: unknown): boolean {
@@ -49,6 +59,19 @@ export function redactForLog(message: string): string {
 
 function assertPositiveFinite(name: string, value: number): void {
   if (!Number.isFinite(value) || value <= 0) throw new RangeError(`${name} must be a positive number`);
+}
+
+/** Resolves or rejects with the promise, or rejects with onTimeout() once ms elapse. Clears its timer in all cases. */
+async function raceDeadline<T>(work: Promise<T>, ms: number, onTimeout: () => Error): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(onTimeout()), ms);
+  });
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
 
 export async function withStartupRetry<T>(
@@ -76,8 +99,14 @@ export async function withStartupRetry<T>(
   const startedAt = now();
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return await step();
+      const remainingMs = deadlineMs - (now() - startedAt);
+      if (remainingMs <= 0) throw new StartupDeadlineError(label, deadlineMs);
+      return await raceDeadline(step(), remainingMs, () => new StartupDeadlineError(label, deadlineMs));
     } catch (error) {
+      if (error instanceof StartupDeadlineError) {
+        log(`[startup] ${error.message}`);
+        throw error;
+      }
       const reason = redactForLog(error instanceof Error ? error.message : String(error));
       if (!isTransient(error)) {
         log(`[startup] ${label} failed with a permanent error (${reason}); not retrying`);

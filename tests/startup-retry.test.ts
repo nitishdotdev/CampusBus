@@ -19,7 +19,7 @@ describe('isTransientDatabaseError', () => {
     expect(isTransientDatabaseError(pgError(code))).toBe(true);
   });
 
-  it.each(['08006', '08001', '57P01', '57P03', '53300'])('treats SQLSTATE %s as transient', (code) => {
+  it.each(['08006', '08001', '57P01', '57P03', '53300', '55P03', '57014'])('treats SQLSTATE %s as transient', (code) => {
     expect(isTransientDatabaseError(pgError(code))).toBe(true);
   });
 
@@ -59,6 +59,15 @@ describe('redactForLog', () => {
 });
 
 describe('withStartupRetry', () => {
+  it('abandons an attempt that stalls past the deadline and returns within the budget', async () => {
+    const started = Date.now();
+    await expect(withStartupRetry('schema', () => new Promise<never>(() => {}), {
+      ...exact,
+      deadlineMs: 150,
+    })).rejects.toMatchObject({ code: 'STARTUP_DEADLINE' });
+    expect(Date.now() - started).toBeLessThan(1_000);
+  });
+
   it('returns the first successful result without sleeping', async () => {
     const delays: number[] = [];
     await expect(withStartupRetry('schema', async () => 'ok', {

@@ -137,6 +137,28 @@ describe.skipIf(!PG_TEST_URL)('API startup recovery against PostgreSQL', () => {
     expect(attempts).toBe(1);
   });
 
+  it('bounds the schema step when another migrator holds the lock', async () => {
+    const holder = new pg.Client({ connectionString: PG_TEST_URL });
+    await holder.connect();
+    const pool = new pg.Pool({ connectionString: PG_TEST_URL, max: 2 });
+    pools.push(pool);
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT pg_advisory_xact_lock(476201, 1)');
+      const started = Date.now();
+      const failure = await applyV1Schema(pool).then(() => null, (error: unknown) => error);
+      const elapsed = Date.now() - started;
+      expect(failure).toBeInstanceOf(Error);
+      expect((failure as { code?: string }).code).toBe('55P03');
+      expect(isTransientDatabaseError(failure)).toBe(true);
+      expect(elapsed).toBeGreaterThanOrEqual(4_500);
+      expect(elapsed).toBeLessThan(12_000);
+    } finally {
+      await holder.query('ROLLBACK').catch(() => undefined);
+      await holder.end();
+    }
+  }, 20_000);
+
   it('keeps the schema step idempotent so a retry after partial work is safe', async () => {
     const pool = new pg.Pool({ connectionString: PG_TEST_URL, max: 2 });
     pools.push(pool);
