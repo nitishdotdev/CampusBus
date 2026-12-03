@@ -38,3 +38,7 @@ Read CONTEXT.md before naming or creating domain entities.
 - Leaflet controls: the zoom control is top-right. Bottom-right holds Recenter and bottom-left holds the legend. Overlays must not reuse those corners.
 - Offline markers: dim only the vehicle icon. Dimming the whole marker drops the route label below 4.5:1.
 - Accessibility baseline: run scripts/qa/axe-scan.mjs after UI changes. Automated rules do not replace keyboard or screen-reader testing.
+- Route components are lazy-loaded. Keep the landing page eager. Do not add static page imports to App.tsx, or every role downloads the others' code.
+- Polling: background refreshes skip campus records. Explicit refreshData() refreshes them. Do not add per-cycle queries that repeat data already on the page.
+- Measure polling with a 30 s idle probe on the QA stack. One window is noisy; repeat before claiming a change.
+- Bootstrap secrets are compared with secretMatches (constant-time). Do not reintroduce !== comparisons for secrets.
