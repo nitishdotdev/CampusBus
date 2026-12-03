@@ -3,7 +3,7 @@ import type { Bus, CampusNotification, College, EmergencyAlert, Route, RouteStat
 import { authService, type SessionRestoration } from '../services/authService';
 import { locationService, type LocationServiceState } from '../services/locationService';
 import { tripService } from '../services/tripService';
-import { listCampuses, type V1Campus } from '../services/v1/auth';
+import { getCurrentCampus, listCampuses, type V1Campus } from '../services/v1/auth';
 import { v1AlertToUi, v1BusToUi, v1NotificationToUi, v1RouteToUi, v1TripToUi } from '../services/v1/adapters';
 import { busesV1 } from '../services/v1/buses';
 import { alertsV1, notificationsV1 } from '../services/v1/notifications';
@@ -118,8 +118,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const stillCurrent = () => requestVersion.current === version && authService.getCurrentUser() === currentUser;
     try {
       const needCampuses = refreshCampuses || campusesRef.current.length === 0;
-      const [campusFetched, busRecords, routeRecords, notificationRows, alertRows, tripRows] = await Promise.all([
+      const [campusPublic, ownCampus, busRecords, routeRecords, notificationRows, alertRows, tripRows] = await Promise.all([
         needCampuses ? listCampuses() : Promise.resolve(null),
+        // Own campus carries the dispatch phone the public list omits. Failure leaves the phone unset.
+        needCampuses ? getCurrentCampus().catch(() => null) : Promise.resolve(null),
         allPages(page => busesV1.list(page, 100)),
         allPages(page => routesV1.list(page, 100)),
         notificationsV1.list(),
@@ -128,6 +130,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ]);
       // Drivers need their active trip. Reuse it from the list above; query only when it is not in that page.
       const activeInPage = currentUser.role === 'DRIVER' && tripRows ? tripRows.items.find(trip => trip.status === 'ACTIVE') : undefined;
+      const campusFetched = campusPublic && ownCampus
+        ? campusPublic.map(campus => (campus.id === ownCampus.id ? { ...campus, dispatchPhone: ownCampus.dispatchPhone } : campus))
+        : campusPublic;
       // When the page holds every trip (total fits), an absent active trip is definitive, so no second query is needed.
       const pageIsComplete = !!tripRows && tripRows.total <= tripRows.items.length;
       const activeRows = currentUser.role !== 'DRIVER' ? null

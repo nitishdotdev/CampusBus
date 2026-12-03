@@ -142,9 +142,17 @@ export function createApp(deps: AppDeps) {
       catch { return false; }
     }, 'Use a valid IANA time zone').default('UTC'),
   }).strict();
+  // Anonymous callers (login picker) get campus identity only. The dispatch phone is operational data and is
+  // returned to authenticated members of that campus through /campuses/current.
   app.get('/api/v1/campuses', wrap(async (_req, res) => {
     if (!deps.campuses) { res.status(500).json({ error: 'INTERNAL_ERROR' }); return; }
-    res.json(await deps.campuses.list());
+    res.json((await deps.campuses.list()).map(({ dispatchPhone: _phone, ...publicFields }) => publicFields));
+  }));
+  app.get('/api/v1/campuses/current', auth, wrap(async (req, res) => {
+    if (!deps.campuses) { res.status(500).json({ error: 'INTERNAL_ERROR' }); return; }
+    const campus = await deps.campuses.findById(req.principal!.campusId);
+    if (!campus) { res.status(404).json({ error: 'NOT_FOUND' }); return; }
+    res.json(campus);
   }));
   app.post('/api/v1/campuses', wrap(async (req, res) => {
     const secret = deps.bootstrapSecret ?? '';

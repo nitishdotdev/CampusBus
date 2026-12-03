@@ -38,6 +38,11 @@ export function updateCampusSettings(values: { name: string; dispatchPhone: stri
   return v1Client.patch<V1Campus>('/api/v1/campuses/settings', values);
 }
 
+// The caller's own campus, including the dispatch phone. Requires a signed-in session.
+export function getCurrentCampus(): Promise<V1Campus> {
+  return v1Client.get<V1Campus>('/api/v1/campuses/current');
+}
+
 export async function listCampuses(): Promise<V1Campus[]> {
   const campuses = await v1Client.get<V1Campus[]>('/api/v1/campuses');
   if (!Array.isArray(campuses)) throw new ApiV1Error('Invalid campus directory response', 502);
