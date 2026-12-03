@@ -330,7 +330,7 @@ export const DriverDashboard: React.FC = () => {
 
           <div className="text-right">
             <span
-              className={`text-xs font-bold px-2.5 py-1 rounded-full ${
+              className={`whitespace-nowrap text-xs font-bold px-2.5 py-1 rounded-full ${
                 activeTrip
                   ? 'bg-blue-700 text-white'
                   : 'bg-slate-100 text-slate-600'
@@ -352,8 +352,7 @@ export const DriverDashboard: React.FC = () => {
             <div>
               <h3 className="text-lg font-black text-slate-900">Ready to Begin Campus Service</h3>
               <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
-                Starting your trip requests browser location access and starts broadcasting your live
-                GPS coordinates to waiting students.
+                Starting a trip asks for location access and shares your GPS with students.
               </p>
             </div>
 
