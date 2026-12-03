@@ -28,8 +28,8 @@ This file is the implementation ledger. Update it in every PR that changes statu
 | Type-check (`npm run lint`) | PASS | Frontend and `apps/api` |
 | Frontend build | PASS | `VITE_API_V1_URL=https://campusmove-api.example.com npm run build` |
 | API build | PASS | `npm run api:build` |
-| Full test suite | PASS, 518 of 518, 0 skipped, 60 files (473 baseline plus startup-retry, recovery and deadline tests) | PostgreSQL 16 plus verified TLS, CI-equivalent setup |
-| Full test suite on PostgreSQL 18 | PASS, 518 of 518, TLS | Local PostgreSQL 18.7 (embedded binaries). CI matrix added for 16 and 18 |
+| Full test suite | PASS, 524 of 524, 0 skipped, 61 files (473 baseline plus startup, deadline, secret and recovery tests) | PostgreSQL 16 plus verified TLS, CI-equivalent setup |
+| Full test suite on PostgreSQL 18 | PASS, 524 of 524, TLS | Local PostgreSQL 18.7 (embedded binaries). CI matrix added for 16 and 18 |
 | Clean install from lockfile | PASS | `npm ci` on the recovered branch |
 | API health endpoints (local, built bundle, TLS database) | `/healthz` 200; `/readyz` 503 `NO_CAMPUS_PROVISIONED` on an empty database | Expected. `/healthz` is the Render health check |
 | Browser before-state (Chromium 158, public routes, 390 and 1280 px) | No horizontal overflow; no console errors on landing and roles | Screenshots in `qa/before/`. Chrome 109 itself was not run |
@@ -68,6 +68,25 @@ The sandbox cannot reach the production hostnames directly. HTTP checks of `/hea
 - Before the fixes: 3 colour-contrast and 6 target-size violations.
 - After the fixes: 0 violations.
 - NOT covered by automation, still needs manual testing: keyboard-only journeys, focus order inside dialogs, screen-reader announcements of live GPS state, and reduced-motion behaviour on device.
+
+## Performance (measured)
+
+| Measure | Before | After | Method |
+|---|---|---|---|
+| Entry JS chunk, raw | 309 KB | 124 KB | `vite build`, `dist/assets/index-*.js` |
+| Entry JS chunk, gzip | 74 KB | 36 KB | gzip -c of the same file (about 51% less) |
+| Admin idle API requests, 30 s | 12 | 11 | probe on the QA stack, one window |
+| Driver idle API requests, 30 s | 12 | 9 | probe, one window; `/trips` 4 to 2 |
+| Student idle API requests, 30 s | 9 | 9 | probe, one window |
+
+The polling figures come from one 30-second window each, so they are indicative only. Route pages are now lazy-loaded (22 of 23, landing page eager). Vendor chunks are unchanged. Not measured: render cost of the live map, socket connection counts, database query plans.
+
+## Security review (targeted)
+
+- Constant-time comparison for the bootstrap secret (fixed, tested).
+- Unauthenticated routes reviewed: health, campus list, login, refresh, logout, register, password reset. All intentional.
+- Open for review: `GET /api/v1/campuses` is public and includes the campus dispatch phone. Needed for the login picker, but a dispatch number is operational data. Decide whether to strip it from the public response.
+- Cross-campus isolation already has tests in several integration files.
 
 ## Startup reliability
 
