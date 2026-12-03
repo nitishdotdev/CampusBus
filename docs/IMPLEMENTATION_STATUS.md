@@ -21,6 +21,7 @@ This file is the implementation ledger. Update it in every PR that changes statu
 | #17 | `f5a3c7b` | Trip and tracking operational states |
 | #18 | `d6b36f9` | CampusBus portal entry points and role workspaces |
 | #19 | `7871f929` | Foundation recovery, startup and QA coverage, access scoping, performance and accessibility fixes |
+| #20 | `86abc50e` | Public landing, role selection and sign-in redesign |
 
 ## Verified on 2026-12-02
 
@@ -94,6 +95,7 @@ The polling figures come from one 30-second window each, so they are indicative 
 
 - [Foundation PR #19](https://github.com/nitishdotdev/CampusBus/pull/19) merged all 23 archive commits and two follow-up corrections. The PostgreSQL 16 and 18 jobs both passed with TLS, with 531 tests per version. The QA seed now checks that the server accepted the recorded positions.
 - Public pages: redesigned landing, role picker and login. Chromium checks covered 360, 390, 768 and 1280 px. All 24 public page and width combinations passed the axe checks and had no horizontal overflow. The sign-in form had nine visible keyboard focus stops, and student, driver and admin sign-ins passed against the isolated QA API.
+- Role dashboards: live shuttles and bus selection appear first for students. Drivers see their trip action and next stop prominently. The admin dashboard shows emergency actions, fleet counts and a direct path to vehicle management. All 12 role and viewport combinations passed axe and overflow checks. The isolated browser verified route filtering, trip completion and restart, keyboard dismissal of driver dialogs, and fleet navigation.
 - Manual screen-reader testing, physical-device GPS acceptance and live network recovery remain open.
 
 ## Startup reliability
@@ -126,6 +128,5 @@ The polling figures come from one 30-second window each, so they are indicative 
 
 ## Next PRs
 
-1. Continue the application redesign with the student, driver and admin workspaces.
-2. Review the Render health-check configuration and legacy database cleanup plan.
-3. Run physical-device GPS acceptance with a driver phone and separate student and admin devices.
+1. Review the Render health-check configuration and legacy database cleanup plan.
+2. Run physical-device GPS acceptance with a driver phone and separate student and admin devices.

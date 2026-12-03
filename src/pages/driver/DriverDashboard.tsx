@@ -267,17 +267,14 @@ export const DriverDashboard: React.FC = () => {
     return (
       <div className="mx-auto max-w-2xl space-y-4 py-4">
         <WorkspaceHeading title="Driver workspace" />
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs text-center space-y-3">
+        <div className="campus-panel space-y-3 p-6 text-center">
           <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
             <BusIcon className="w-6 h-6" />
           </div>
-          <h2 className="text-lg font-bold text-slate-900">No Vehicle Assigned</h2>
-          <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
-            Welcome, <strong>{currentUser?.name || 'Driver'}</strong>. Your driver account is active, but you have not yet been assigned a bus and route by campus dispatch.
+          <h2 className="campus-heading text-lg font-bold">No trip assignment</h2>
+          <p className="mx-auto max-w-md text-sm leading-relaxed text-slate-600">
+            Ask your campus transport administrator to assign a vehicle and route.
           </p>
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-500 max-w-sm mx-auto">
-            Please contact your campus transit administrator to assign a vehicle and route in the Administration panel.
-          </div>
         </div>
       </div>
     );
@@ -289,7 +286,12 @@ export const DriverDashboard: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <WorkspaceHeading title="Driver workspace" description={`Vehicle ${assignedBus.busNumber} · Route ${assignedRoute.code}`} />
+      <WorkspaceHeading title="Driver workspace" description={`Vehicle ${assignedBus.busNumber} · ${assignedRoute.code}`}
+        actions={
+          <span className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold ${activeTrip ? 'bg-campus-accent/10 text-campus-accent' : 'bg-campus-canvas text-campus-ink'}`}>
+            {activeTrip ? 'Trip active' : assignedBus.operationalStatus === 'ACTIVE' ? 'Ready for service' : 'Vehicle unavailable'}
+          </span>
+        } />
       {uncertainTrip && (
         <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
           <p>{uncertainTrip.kind === 'starting' ? 'Trip start could not be confirmed.' : 'Trip end could not be confirmed.'}</p>
@@ -302,97 +304,42 @@ export const DriverDashboard: React.FC = () => {
         </div>
       )}
       {tripError && (
-        <div className="p-3 bg-rose-50 border border-rose-300 rounded-xl text-xs text-rose-800 flex items-center gap-2">
+        <div role="alert" className="p-3 bg-rose-50 border border-rose-300 rounded-xl text-sm text-rose-800 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
           <span>{tripError}</span>
         </div>
       )}
 
-      {/* Driver & Duty Status Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-lg">
-              <BusIcon className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-slate-900 leading-none">
-                  {currentUser?.name || 'Driver'}
-                </h2>
-              </div>
-              <p className="text-xs text-slate-500 mt-1">
-                Assigned: <strong className="text-slate-800">{assignedBus.busNumber}</strong> · Route{' '}
-                <strong className="text-slate-800">{assignedRoute.code}</strong>
-              </p>
-            </div>
-          </div>
-
-          <div className="text-right">
-            <span
-              className={`whitespace-nowrap text-xs font-bold px-2.5 py-1 rounded-full ${
-                activeTrip
-                  ? 'bg-blue-700 text-white'
-                  : 'bg-slate-100 text-slate-600'
-              }`}
-            >
-              {activeTrip ? 'Trip active' : assignedBus.operationalStatus === 'ACTIVE' ? 'Ready for service' : 'Vehicle unavailable'}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Primary Trip Action Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <section aria-labelledby="driver-trip-heading" className="campus-panel p-4 sm:p-5">
         {!activeTrip ? (
-          <div className="space-y-4 text-center py-2">
-            <div className="w-14 h-14 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mx-auto mb-1">
-              <Play className="w-7 h-7 ml-1" />
-            </div>
-            <div>
-              <h3 className="text-lg font-black text-slate-900">Ready to Begin Campus Service</h3>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
-                Starting a trip asks for location access and shares your GPS with students.
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <h2 id="driver-trip-heading" className="campus-heading text-lg font-extrabold">{assignedRoute.name}</h2>
+              <p className="mt-1 max-w-sm text-sm text-slate-600">
+                {assignedBus.operationalStatus === 'ACTIVE'
+                  ? 'Allow location access to share this trip with students.'
+                  : 'Contact dispatch to check your vehicle assignment.'}
               </p>
             </div>
 
             <button
               id="start-trip-button" disabled={tripControlsLocked || assignedBus.operationalStatus !== 'ACTIVE'}
               onClick={() => setShowStartTripModal(true)}
-              className="w-full sm:w-80 py-4 bg-emerald-700 hover:bg-emerald-800 text-white font-black text-base rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 mx-auto cursor-pointer"
+              className="campus-action min-h-12 shrink-0 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Play className="w-5 h-5 fill-current" />
-              <span>Start trip</span>
+              <Play aria-hidden="true" className="h-4 w-4 fill-current" />
+              Start trip
             </button>
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
-                  Trip in progress
-                </span>
-                <h3 className="text-lg font-black text-slate-900 mt-0.5">
-                  {assignedRoute.code}: {assignedRoute.name}
-                </h3>
-              </div>
-              <div className="text-right">
-                <div className="text-xs text-slate-600 font-medium">Trip Duration</div>
-                <div className="text-lg font-bold text-slate-900 font-mono">
-                  {tripElapsedMins} min
-                </div>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-campus-border pb-3">
+              <h2 id="driver-trip-heading" className="campus-heading min-w-0 break-words text-lg font-extrabold">
+                {assignedRoute.name}
+              </h2>
+              <p className="shrink-0 text-sm font-semibold text-slate-600 tabular-nums">Elapsed {tripElapsedMins} min</p>
             </div>
 
-            {/* End Trip Button */}
-            <button
-              id="end-trip-button" disabled={tripControlsLocked}
-              onClick={() => setShowEndTripConfirm(true)}
-              className="w-full min-h-[52px] py-3.5 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-bold text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
-            >
-              <Square className="w-4 h-4 fill-current text-rose-400" />
-              <span>End trip</span>
-            </button>
             {/* Active Next Stop Target & Progression Card */}
             {(() => {
               const stops = [...(assignedRoute.stops || [])].sort((a, b) => a.sequence - b.sequence);
@@ -429,16 +376,16 @@ export const DriverDashboard: React.FC = () => {
               const totalCount = stops.length;
 
               return (
-                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-4 space-y-2">
+                <div className="space-y-2 rounded-xl border border-campus-border bg-campus-accent/5 p-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
                       <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
                         <MapPin className="w-4 h-4" />
                       </div>
                       <div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-blue-700">Next Eligible Stop</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-blue-700">Next stop</div>
                         <div className="text-sm font-black text-slate-900">
-                          {nextStop ? nextStop.name : (completedCount === totalCount && totalCount > 0 ? 'All Stops Completed' : 'Next stop unavailable')}
+                          {nextStop ? nextStop.name : (completedCount === totalCount && totalCount > 0 ? 'All stops completed' : 'Next stop unavailable')}
                         </div>
                       </div>
                     </div>
@@ -461,12 +408,21 @@ export const DriverDashboard: React.FC = () => {
                   {distanceText && (
                     <div className="text-xs text-blue-900 font-medium flex items-center gap-1.5 pt-1 border-t border-blue-100/80">
                       <Navigation className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                      <span>Distance to target: <strong>{distanceText}</strong></span>
+                      <span>Distance: <strong>{distanceText}</strong></span>
                     </div>
                   )}
                 </div>
               );
             })()}
+
+            <button
+              id="end-trip-button" disabled={tripControlsLocked}
+              onClick={() => setShowEndTripConfirm(true)}
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-campus-border bg-campus-surface px-4 text-sm font-bold text-campus-ink hover:bg-campus-canvas focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-focus disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Square aria-hidden="true" className="h-4 w-4" />
+              End trip
+            </button>
 
             {/* GPS & Network Status Matrix */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -579,7 +535,7 @@ export const DriverDashboard: React.FC = () => {
 
           </div>
         )}
-      </div>
+      </section>
 
       {/* Driver Assigned Route & Live Bus Map */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
