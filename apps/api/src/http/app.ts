@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
+import { secretMatches } from '../security/secrets';
 import { accountStatus, assignment, busCreate, busPatch, driverAssignment, emptyBody, idParam, routeAssignment, routeCreate, routePatch, scheduleCreate, schedulePatch, transport } from './validation';
 import { buildCorsOptions } from '../config/cors';
 import { bootstrapAdminSchema, passwordSchema, type AuthService } from '../auth/service';
@@ -147,7 +148,7 @@ export function createApp(deps: AppDeps) {
   }));
   app.post('/api/v1/campuses', wrap(async (req, res) => {
     const secret = deps.bootstrapSecret ?? '';
-    if (!secret || req.headers['x-bootstrap-secret'] !== secret) {
+    if (!secretMatches(req.headers['x-bootstrap-secret'], secret)) {
       res.status(403).json({ error: 'FORBIDDEN' }); return;
     }
     if (!deps.campuses) { res.status(500).json({ error: 'INTERNAL_ERROR' }); return; }
@@ -175,7 +176,7 @@ export function createApp(deps: AppDeps) {
   ar.post('/login', wrap(async (req, res) => { res.json(await deps.auth.login(req.body)); }));
   ar.post('/bootstrap-admin', wrap(async (req, res) => {
     const secret = deps.bootstrapSecret ?? '';
-    if (!secret || req.headers['x-bootstrap-secret'] !== secret) {
+    if (!secretMatches(req.headers['x-bootstrap-secret'], secret)) {
       res.status(403).json({ error: 'FORBIDDEN' });
       return;
     }
