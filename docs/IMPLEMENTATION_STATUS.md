@@ -67,6 +67,7 @@ The sandbox cannot reach the production hostnames directly. HTTP checks of `/hea
 - `scripts/qa/axe-scan.mjs`: axe-core, WCAG 2.0 A/AA, 2.1 AA and 2.2 AA rules, on 38 page-and-width combinations (public, admin, student, driver; 390 px and 1280 px).
 - Before the fixes: 3 colour-contrast and 6 target-size violations.
 - After the fixes: 0 violations.
+- Keyboard (scripted Tab walk, login page, 390 px): 10 controls in logical order, each with a visible outline. Links and some buttons use a 1 px outline. Consider 2 px to clear the 3:1 focus-indicator guidance. Focus wraps to body after the last link.
 - NOT covered by automation, still needs manual testing: keyboard-only journeys, focus order inside dialogs, screen-reader announcements of live GPS state, and reduced-motion behaviour on device.
 
 ## Performance (measured)
