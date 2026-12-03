@@ -62,15 +62,34 @@ body {
   }
 }
 
+/*
+ * Campus design tokens. Values are RGB channel triplets so Tailwind can apply
+ * alpha (rgb(var(--token) / <alpha>)). Plain rgb() is used, not oklch or
+ * color-mix, to keep Chrome 109 and Windows 7 support (see tests/win7-compat).
+ * Source values are the existing indigo/slate palette; they are unchanged.
+ */
+@layer base {
+  :root {
+    --campus-canvas: 248 250 252;        /* slate-50, page background */
+    --campus-surface: 255 255 255;       /* white, panels */
+    --campus-ink: 21 31 54;              /* #151f36, headings and body text */
+    --campus-border: 226 232 240;        /* slate-200 */
+    --campus-accent: 67 56 202;          /* indigo-700, primary action */
+    --campus-accent-hover: 55 48 163;    /* indigo-800 */
+    --campus-focus: 79 70 229;           /* indigo-600, focus ring */
+    --campus-on-accent: 255 255 255;     /* text on accent */
+  }
+}
+
 @layer components {
-  .campus-surface { background: #f8fafc; color: #151f36; }
-  .campus-heading { color: #151f36; }
-  .campus-panel { @apply rounded-2xl border border-slate-200 bg-white; }
+  .campus-surface { background: rgb(var(--campus-canvas)); color: rgb(var(--campus-ink)); }
+  .campus-heading { color: rgb(var(--campus-ink)); }
+  .campus-panel { @apply rounded-2xl border border-campus-border bg-campus-surface; }
   .campus-action {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-indigo-700 px-4 text-sm font-bold text-white hover:bg-indigo-800;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-campus-accent px-4 text-sm font-bold text-campus-on-accent hover:bg-campus-accent-hover;
   }
   .campus-panel:focus-visible,
   .campus-action:focus-visible {
-    @apply outline outline-2 outline-offset-2 outline-indigo-600;
+    @apply outline outline-2 outline-offset-2 outline-campus-focus;
   }
 }
