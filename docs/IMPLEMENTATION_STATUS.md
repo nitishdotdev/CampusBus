@@ -29,11 +29,15 @@ This file is the implementation ledger. Update it in every PR that changes statu
 | Frontend build | PASS | `VITE_API_V1_URL=https://campusmove-api.example.com npm run build` |
 | API build | PASS | `npm run api:build` |
 | Full test suite | PASS, 473 of 473, 0 skipped, 58 files | PostgreSQL 16 plus verified TLS, CI-equivalent setup |
+| Full test suite on PostgreSQL 18 | PASS, 473 of 473, plain and TLS | Local PostgreSQL 18.7 (embedded binaries). CI matrix added for 16 and 18 |
+| Clean install from lockfile | PASS | `npm ci` on the recovered branch |
+| API health endpoints (local, built bundle, TLS database) | `/healthz` 200; `/readyz` 503 `NO_CAMPUS_PROVISIONED` on an empty database | Expected. `/healthz` is the Render health check |
+| Browser before-state (Chromium 158, public routes, 390 and 1280 px) | No horizontal overflow; no console errors on landing and roles | Screenshots in `qa/before/`. Chrome 109 itself was not run |
 | Production frontend deployment | READY at `d6b36f9` | Vercel project `campus-bus`, production target |
 | Production API deployment | Succeeded at `d6b36f9` (2026-11-28 08:35 UTC) | Render service `CampusBus`, auto-deploy on `main` |
 | Production database schema | `v1` tables present | Neon project `CampusBus` (PostgreSQL 18) |
 
-The sandbox cannot reach the production hostnames directly. HTTP checks of `/healthz` and `/readyz` are therefore NOT TESTED.
+The sandbox cannot reach the production hostnames directly. HTTP checks of `/healthz` and `/readyz` against production are therefore NOT TESTED.
 
 ## Correction to earlier status
 
@@ -45,9 +49,10 @@ The sandbox cannot reach the production hostnames directly. HTTP checks of `/hea
 | Item | Status | Action |
 |---|---|---|
 | Physical multi-device GPS acceptance (brief section 31) | NOT TESTED | Requires a driver phone, a student device and an admin device. Do not mark PASS without it. |
-| Render health check path | Dashboard value is empty. `render.yaml` and `apps/api` expect `/healthz`. | Set the path in the Render dashboard. This is not a code change. |
-| Render service name | Actual service is `CampusBus` (`srv-danrh2o473hc73af7020`). `render.yaml` and `docs/PRODUCTION_BOOTSTRAP.md` say `campusmove-api`. | Reconcile before any Blueprint sync. Do not rename without checking. |
-| Database version | CI tests PostgreSQL 16. Neon production runs PostgreSQL 18. | Add a PostgreSQL 18 CI job or document the gap. |
+| Render health check path | Dashboard value is empty. `render.yaml` and `docs/DEPLOYMENT.md` specify `/healthz`. The Render connector has no action that sets it. | Set `/healthz` in the Render dashboard for `CampusBus`, then verify production. Not a code change. |
+| GitHub write access | Connector returns 403 on branch creation. Identity is `nitishdotdev`. | The GitHub App lacks write permission on `nitishdotdev/CampusBus`. Grant Contents and Pull requests write access, then retry. |
+| Render service name | Live service is `CampusBus` (`srv-danrh2o473hc73af7020`). `render.yaml` says `campusmove-api`. | Documented in `render.yaml` and `PRODUCTION_BOOTSTRAP.md`. Not renamed, to avoid a duplicate service on Blueprint sync. |
+| Database version | CI tests PostgreSQL 16 and 18. Neon production runs 18. | Confirm the matrix passes on GitHub once write access is restored. |
 | Legacy `public` schema tables in Neon | Present alongside `v1`. | Keep until a verified migration and backup exist. Do not drop. |
 | Vercel custom domain | `campus-bus-delta.vercel.app` is the documented URL. Not verified from the sandbox. | Confirm the alias in the Vercel dashboard. |
 | Design system | Current palette retained: indigo/slate, Plus Jakarta Sans. | See `docs/DESIGN_SYSTEM.md`. |

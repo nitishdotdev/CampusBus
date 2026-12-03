@@ -1,3 +1,6 @@
+# Live service: Render "CampusBus" (srv-danrh2o473hc73af7020, campusmove-nahp.onrender.com).
+# The name below is the Blueprint name and does not match the live service.
+# Syncing this file under a different name can create a second service. Reconcile before any Blueprint sync.
 services:
   - type: web
     name: campusmove-api

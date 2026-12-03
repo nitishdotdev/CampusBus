@@ -14,3 +14,13 @@ Read CONTEXT.md before naming or creating domain entities.
 
 - Run `npm run lint`, `npm test` with PostgreSQL 16 and TLS, both builds, and `npm audit --audit-level=high`.
 - Some tests assert against raw source text (for example `src/index.css` and page files). Keep those assertions valid when editing styles or pages.
+
+## Reusable findings
+
+- The API refuses private-network database hosts in production unless `DATABASE_SSL_MODE` or `DATABASE_CA_CERT_FILE` is set. This is intended. Local runs against the TLS test database need `DATABASE_SSL_MODE=verify` and the test CA.
+- `/healthz` checks database connectivity only and is the Render health check. `/readyz` also requires a provisioned campus, so it returns 503 on an empty database. Do not use it as the Render check.
+- Run the suite on PostgreSQL 16 and 18 (CI matrix). Both pass locally.
+- `npm audit fix --force` proposes downgrading `socket.io-client` to 4.2.0. Do not run it. Use a targeted `overrides` entry, as for `ws`.
+- Headless browser QA: `@sparticuz/chromium` from npm works where the Playwright CDN is blocked. Serve `dist/` over a plain Node server. Vite preview on port 4173 was refused by the browser in this sandbox.
+- `pkill -f` or `grep` on `node dist-api/api.cjs` matches the shell running the command. Start and stop servers from script files with PID files.
+- Render health check path and the `render.yaml` service name are out of code's reach. Change them in the Render dashboard, not by renaming the Blueprint.
