@@ -16,12 +16,13 @@ afterAll(async () => {
   await Promise.all(servers.map((s) => new Promise<void>((resolve) => s.close(() => resolve()))));
 });
 
-function upstream(): { host: string; port: number; user: string; database: string } {
+function upstream(): { host: string; port: number; user: string; password?: string; database: string } {
   const url = new URL(PG_TEST_URL as string);
   return {
     host: url.hostname,
     port: Number(url.port || 5432),
     user: decodeURIComponent(url.username || 'postgres'),
+    password: url.password ? decodeURIComponent(url.password) : undefined,
     database: url.pathname.replace(/^\//, '') || 'postgres',
   };
 }
@@ -42,10 +43,12 @@ function forwarderOn(port: number): { start: () => Promise<void> } {
     start: () => new Promise<void>((resolve, reject) => {
       const server = net.createServer((client) => {
         const remote = net.connect(target.port, target.host);
-        client.pipe(remote).on('error', () => client.destroy());
-        remote.pipe(client).on('error', () => client.destroy());
-        client.on('error', () => remote.destroy());
-        remote.on('error', () => client.destroy());
+        client.pipe(remote);
+        remote.pipe(client);
+        client.on('error', () => client.destroy());
+        remote.on('error', () => remote.destroy());
+        client.on('close', () => remote.destroy());
+        remote.on('close', () => client.destroy());
       });
       server.once('error', reject);
       server.listen(port, '127.0.0.1', () => { servers.push(server); resolve(); });
@@ -59,6 +62,7 @@ function poolTo(port: number, user = upstream().user): pg.Pool {
     host: '127.0.0.1',
     port,
     user,
+    password: target.password,
     database: target.database,
     max: 2,
     connectionTimeoutMillis: 200,
@@ -109,7 +113,7 @@ describe.skipIf(!PG_TEST_URL)('API startup recovery against PostgreSQL', () => {
 
   it('fails invalid credentials immediately without retrying', async () => {
     const port = await reservePort();
-    void forwarderOn(port).start();
+    await forwarderOn(port).start();
     const pool = poolTo(port, 'role_that_does_not_exist_zz');
     let attempts = 0;
 
