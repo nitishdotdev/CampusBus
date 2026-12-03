@@ -77,9 +77,51 @@ if [ ! -f "$PGDATA_DIR/PG_VERSION" ]; then
   run_as_pg "$PG_BIN/initdb" -D "$PGDATA_DIR" -U postgres --auth=trust -E UTF8 >/dev/null
 fi
 [ "$(id -u)" = "0" ] && chown -R "$QA_PG_USER" "$QA_ROOT/tls" && chmod 600 "$QA_ROOT/tls/server.key" && chown "$QA_PG_USER" "$QA_ROOT/tls/server.key"
-run_as_pg "$PG_BIN/pg_ctl" -D "$PGDATA_DIR" status >/dev/null 2>&1 || \
-  run_as_pg "$PG_BIN/pg_ctl" -D "$PGDATA_DIR" -l "$QA_ROOT/pg16.log" -w \
-    -o "-p $PG_PORT -k /tmp -c ssl=on -c ssl_cert_file=$QA_ROOT/tls/server.crt -c ssl_key_file=$QA_ROOT/tls/server.key" start >/dev/null
+# Start PostgreSQL safely. Never remove a lock that belongs to a live process.
+PG_MAJOR_EXPECTED=${QA_PG_MAJOR:-16}
+pg_major=$("$PG_BIN/postgres" --version 2>/dev/null | sed -E 's/.* ([0-9]+)\..*/\1/')
+if [ "$pg_major" != "$PG_MAJOR_EXPECTED" ]; then
+  echo "QA: PostgreSQL major version is '$pg_major' at $PG_BIN, expected $PG_MAJOR_EXPECTED. Set PG16_BIN to a $PG_MAJOR_EXPECTED.x install." >&2
+  exit 1
+fi
+
+port_open() { node -e "require('net').connect($1,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"; }
+
+# Remove postmaster.pid and socket locks only when their recorded owner is gone and the port is free.
+clear_stale_locks() {
+  dir=$1; port=$2
+  if [ -f "$dir/postmaster.pid" ]; then
+    owner=$(head -n1 "$dir/postmaster.pid" 2>/dev/null || true)
+    if [ -n "$owner" ] && kill -0 "$owner" 2>/dev/null; then
+      cmd=$(ps -o args= -p "$owner" 2>/dev/null || true)
+      case "$cmd" in
+        *"$dir"*) echo "QA: postgres pid $owner already serves $dir. Reusing it."; return 0 ;;
+        *) echo "QA: pid $owner is alive but is not a server for $dir ($cmd). Refusing to touch the lock." >&2; exit 1 ;;
+      esac
+    fi
+    if port_open "$port"; then
+      echo "QA: port $port answers but its owner is not the recorded pid. Refusing to remove locks." >&2; exit 1
+    fi
+    echo "QA: removing stale postmaster.pid (owner $owner is gone, port $port is free)."
+    rm -f "$dir/postmaster.pid"
+  fi
+  if [ -e "/tmp/.s.PGSQL.$port.lock" ] && ! port_open "$port"; then
+    echo "QA: removing stale socket lock for port $port."
+    rm -f "/tmp/.s.PGSQL.$port.lock" "/tmp/.s.PGSQL.$port"
+  fi
+}
+
+if ! run_as_pg "$PG_BIN/pg_ctl" -D "$PGDATA_DIR" status >/dev/null 2>&1; then
+  clear_stale_locks "$PGDATA_DIR" "$PG_PORT"
+  if ! run_as_pg "$PG_BIN/pg_ctl" -D "$PGDATA_DIR" -l "$QA_ROOT/pg16.log" -w \
+      -o "-p $PG_PORT -k /tmp -c ssl=on -c ssl_cert_file=$QA_ROOT/tls/server.crt -c ssl_key_file=$QA_ROOT/tls/server.key" start >"$QA_ROOT/pg16.start.out" 2>&1; then
+    echo "QA: PostgreSQL failed to start. Last log lines:" >&2
+    tail -n 12 "$QA_ROOT/pg16.log" >&2 2>/dev/null || true
+    exit 1
+  fi
+fi
+# Readiness: the port must accept connections before any provisioning runs.
+i=0; until port_open "$PG_PORT"; do i=$((i+1)); [ "$i" -gt 30 ] && { echo "QA: PostgreSQL did not accept connections on $PG_PORT within 30 s." >&2; exit 1; }; sleep 1; done
 
 # 4. Verify database availability and create the QA database (never the production database).
 DB_URL="postgres://postgres@localhost:$PG_PORT/postgres"
