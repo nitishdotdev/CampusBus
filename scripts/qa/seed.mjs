@@ -1,6 +1,8 @@
 // Seeds the local QA campus through the public and admin HTTP API only. Never run against production.
 // Env: QA_API_BASE, QA_CAMPUS_ID, QA_ADMIN_EMAIL, QA_ADMIN_PASSWORD, NODE_EXTRA_CA_CERTS (QA CA).
 // Idempotent: records are looked up by name, code or email before creation.
+import { setTimeout as wait } from 'node:timers/promises';
+
 const BASE = process.env.QA_API_BASE;
 const CAMPUS = process.env.QA_CAMPUS_ID;
 const DRIVER_PASSWORD = process.env.QA_SEED_PASSWORD ?? 'QaSeed-Driver1!';
@@ -44,8 +46,7 @@ async function listAll(path) {
     const data = await api('GET', `${path}${sep}page=${page}&pageSize=100`, { token: adminToken });
     const items = Array.isArray(data) ? data : (data.items ?? data.buses ?? data.routes ?? data.users ?? data.schedules ?? []);
     out.push(...items);
-    if (!Array.isArray(data) && data.hasMore !== true) break;
-    if (items.length < 100) break;
+    if (items.length < 100 || out.length >= (data.total ?? Infinity)) break;
   }
   return out;
 }
@@ -54,15 +55,15 @@ async function listAll(path) {
 const existingUsers = await listAll('/api/v1/users');
 async function ensureDriver(email, name) {
   const found = existingUsers.find((u) => u.email === email);
-  if (found) return found;
+  if (found) return found.id;
   const created = await api('POST', '/api/v1/users/drivers', { token: adminToken, body: { email, password: DRIVER_PASSWORD, name, phone: '+910000000000' } });
   log(`driver created: ${email}`);
-  return created.user;
+  return created.user.userId;
 }
-const driver1 = await ensureDriver('driver1@qa.campusbus.test', 'QA Driver One');
-const driver2 = await ensureDriver('driver2@qa.campusbus.test', 'QA Driver Two');
+const driver1Id = await ensureDriver('driver1@qa.campusbus.test', 'QA Driver One');
+const driver2Id = await ensureDriver('driver2@qa.campusbus.test', 'QA Driver Two');
 
-// Students (public registration, then account approval by admin).
+// Students use the public registration flow.
 async function ensureStudent(email, name) {
   const found = existingUsers.find((u) => u.email === email);
   if (found) return found;
@@ -115,9 +116,13 @@ const bus = (number) => buses.find((b) => b.number === number);
 // Assignments (idempotent: a PUT-like POST with the same target is safe).
 await api('POST', `/api/v1/buses/${bus('QA-01').id}/assign-route`, { token: adminToken, body: { routeId: routes[0].id } });
 await api('POST', `/api/v1/buses/${bus('QA-02').id}/assign-route`, { token: adminToken, body: { routeId: routes[1].id } });
-await api('POST', `/api/v1/buses/${bus('QA-01').id}/assign-driver`, { token: adminToken, body: { driverId: driver1.id } });
-await api('POST', `/api/v1/buses/${bus('QA-02').id}/assign-driver`, { token: adminToken, body: { driverId: driver2.id } });
-log('routes and drivers assigned to buses');
+await api('POST', `/api/v1/buses/${bus('QA-01').id}/assign-driver`, { token: adminToken, body: { driverId: driver1Id } });
+await api('POST', `/api/v1/buses/${bus('QA-02').id}/assign-driver`, { token: adminToken, body: { driverId: driver2Id } });
+await api('POST', `/api/v1/users/${students[0].id}/assign-transport`, {
+  token: adminToken,
+  body: { busId: bus('QA-02').id, routeId: routes[1].id },
+});
+log('routes, drivers and student transport assigned');
 
 // Schedules: morning and afternoon services, one inactive.
 const schedules = await listAll('/api/v1/schedules');
@@ -163,45 +168,46 @@ function densify(path, stepM = 20) {
   }
   return out;
 }
-function telemetryBatch(points, { prefix, endAt, spacingMs = 3_000 }) {
-  return points.map(([lat, lng], i) => ({
-    eventId: `${prefix}${String(i).padStart(4, '0')}`,
+async function postPosition(token, tripId, [lat, lng], speedMps) {
+  const event = {
+    eventId: `qa-${crypto.randomUUID()}`,
     lat: Number(lat.toFixed(6)),
     lng: Number(lng.toFixed(6)),
     accuracyM: 8,
-    speedMps: 6.5,
-    headingDeg: 45,
-    capturedAt: new Date(endAt - (points.length - 1 - i) * spacingMs).toISOString(),
-  }));
-}
-async function postTelemetry(token, tripId, events) {
-  for (let i = 0; i < events.length; i += 25) {
-    await api('POST', '/api/v1/telemetry', { token, body: { tripId, events: events.slice(i, i + 25) } });
+    speedMps,
+    capturedAt: new Date().toISOString(),
+  };
+  const { results } = await api('POST', '/api/v1/telemetry', { token, body: { tripId, events: [event] } });
+  const [result] = results;
+  if (result?.status !== 'accepted' || !result.appliedToLive) {
+    throw new Error(`QA telemetry did not update the bus: ${result?.reason ?? result?.liveReason ?? result?.status}`);
   }
 }
-async function runTrip(token, busId, path, tag, endTrip) {
-  const trip = await api('POST', '/api/v1/trips/start', { token, body: { busId } });
-  const tripId = trip.id ?? trip.trip?.id;
-  const events = telemetryBatch(densify(path), { prefix: `qa${tag}`, endAt: Date.now() - 60_000 });
-  await postTelemetry(token, tripId, events);
-  if (endTrip) await api('POST', `/api/v1/trips/${tripId}/end`, { token, body: {} });
-  return tripId;
-}
-// Idempotent guard: skip trip creation when the campus already has trips for these buses.
+
+const completedBus = bus('QA-01');
+const activeBus = bus('QA-02');
 const trips = await listAll('/api/v1/trips');
-const hasActive = trips.some((t) => t.status === 'ACTIVE' || t.status === 'IN_PROGRESS');
-const hasCompleted = trips.some((t) => t.status === 'COMPLETED');
-if (!hasCompleted) await runTrip(d1Token, bus('QA-01').id, route0Path, 'c', true);
-if (!hasActive) await runTrip(d2Token, bus('QA-02').id, route1Path, 'a', false);
-// The live trip needs fresh positions. Stale telemetry correctly shows the bus as unavailable, so each run
-// posts a new batch that ends now, with run-unique event ids.
-const liveTrip = (await listAll('/api/v1/trips')).find((t) => t.status === 'ACTIVE' && t.busId === bus('QA-02').id);
-if (liveTrip) {
-  const current = await api('GET', `/api/v1/buses/${bus('QA-02').id}/live`, { token: adminToken });
-  const start = current.position ? [current.position.lat, current.position.lng] : route1Path[0];
-  const path = [start, ...route1Path];
-  await postTelemetry(d2Token, liveTrip.id, telemetryBatch(densify(path), { prefix: `qalive${Date.now().toString(36)}`, endAt: Date.now() }));
-  log('live telemetry refreshed for the active trip');
+const hasCompleted = trips.some((trip) => trip.busId === completedBus.id && trip.status === 'COMPLETED');
+if (!hasCompleted) {
+  let trip = trips.find((trip) => trip.busId === completedBus.id && trip.status === 'ACTIVE');
+  if (!trip) ({ trip } = await api('POST', '/api/v1/trips/start', { token: d1Token, body: { busId: completedBus.id } }));
+
+  // Record a short drive in real time so each point is within the trip window.
+  const current = await api('GET', `/api/v1/buses/${completedBus.id}/live`, { token: adminToken });
+  const start = current.position ? [current.position.lat, current.position.lng] : route0Path[0];
+  const points = densify([start, ...route0Path]).slice(0, 3);
+  await postPosition(d1Token, trip.id, points[0], 0);
+  for (const point of points.slice(1)) {
+    await wait(3_000);
+    await postPosition(d1Token, trip.id, point, 6.5);
+  }
+  await api('POST', `/api/v1/trips/${trip.id}/end`, { token: d1Token, body: {} });
 }
-log(`trips present (completed: ${hasCompleted ? 'existing' : 'created'}, active: ${hasActive ? 'existing' : 'created'})`);
+
+let liveTrip = trips.find((trip) => trip.busId === activeBus.id && trip.status === 'ACTIVE');
+if (!liveTrip) ({ trip: liveTrip } = await api('POST', '/api/v1/trips/start', { token: d2Token, body: { busId: activeBus.id } }));
+const current = await api('GET', `/api/v1/buses/${activeBus.id}/live`, { token: adminToken });
+const position = current.position ? [current.position.lat, current.position.lng] : route1Path[0];
+await postPosition(d2Token, liveTrip.id, position, 0);
+log('live telemetry accepted for the active trip');
 log('seed complete');
